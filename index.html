@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/styles.css" />
     <link rel="stylesheet" href="/src/modules.css" />
+    <link rel="stylesheet" href="/src/advanced.css" />
   </head>
   <body>
     <div class="app-shell">
@@ -21,15 +22,24 @@
         </a>
         <button class="new-chat-button" id="newChatButton"><span class="plus-icon">＋</span> 新しいチャット <span class="shortcut">⌘ K</span></button>
         <div class="sidebar-label">ワークスペース</div>
-        <nav class="primary-nav">
+        <nav class="primary-nav" aria-label="SparkDesk機能">
           <button class="nav-item active" data-nav="home"><span class="nav-icon">⌂</span> ホーム</button>
+          <button class="nav-item" data-nav="superteam"><span class="nav-icon">✦</span> スーパーチーム</button>
           <button class="nav-item" data-nav="research"><span class="nav-icon">⌕</span> トレンド調査</button>
-          <button class="nav-item" data-nav="dev"><span class="nav-icon">&lt;/&gt;</span> 開発スタジオ</button>
-          <button class="nav-item" data-nav="api"><span class="nav-icon">◈</span> 無料AI APIラボ</button>
+          <button class="nav-item" data-nav="browser"><span class="nav-icon">◎</span> ブラウザー検索</button>
+          <button class="nav-item" data-nav="meeting"><span class="nav-icon">◉</span> 会議ロビー</button>
+          <button class="nav-item" data-nav="video"><span class="nav-icon">▷</span> 動画編集</button>
+          <button class="nav-item" data-nav="playground"><span class="nav-icon">&lt;/&gt;</span> コードプレイグラウンド</button>
+          <button class="nav-item" data-nav="dev"><span class="nav-icon">⌘</span> 開発スタジオ</button>
+          <button class="nav-item" data-nav="api"><span class="nav-icon">◈</span> AI APIラボ</button>
           <button class="nav-item" data-nav="automation"><span class="nav-icon">⤳</span> 自動化フロー</button>
-          <button class="nav-item" data-nav="integrations"><span class="nav-icon">▧</span> 連携・出力</button>
-          <button class="nav-item" data-nav="library"><span class="nav-icon">▤</span> マイライブラリ <span class="nav-count">4</span></button>
+          <button class="nav-item" data-nav="integrations"><span class="nav-icon">▧</span> Workspace</button>
+          <button class="nav-item" data-nav="library"><span class="nav-icon">▤</span> マイライブラリ <span class="nav-count" id="libraryCount">0</span></button>
         </nav>
+        <section class="sidebar-team" aria-label="参加中のAIチーム">
+          <div class="sidebar-team-heading"><span class="sidebar-label">参加中のチーム</span><button class="quiet-icon" id="sidebarAddAgent" aria-label="エージェントを追加">＋</button></div>
+          <div class="sidebar-roster" id="teamRoster"></div>
+        </section>
         <div class="sidebar-divider"></div>
         <div class="history-heading"><span class="sidebar-label">最近のチャット</span><button class="quiet-icon" aria-label="検索">⌕</button></div>
         <div class="history-list" id="historyList">
@@ -47,15 +57,17 @@
       <main class="main-area" id="home">
         <header class="topbar">
           <div class="breadcrumbs"><span>ワークスペース</span><span class="crumb-divider">/</span><strong id="breadcrumbTitle">新しいチャット</strong></div>
-          <div class="topbar-actions"><span class="status-pill demo-status"><i></i> プロトタイプ · 外部API未接続</span><button class="icon-button" aria-label="ヘルプ">?</button><button class="avatar small-avatar" aria-label="アカウント">Y</button></div>
+          <div class="topbar-actions"><button class="topbar-action" id="apiSettingsButton" type="button">AI・API設定</button><button class="topbar-action" id="themeToggle" type="button" aria-pressed="false">ライト</button><span class="status-pill demo-status"><i></i> AI接続は任意</span><button class="icon-button" id="helpButton" aria-label="ヘルプ">?</button><button class="avatar small-avatar" aria-label="アカウント">Y</button></div>
         </header>
         <section class="workspace" aria-label="AIワークスペース">
+          <div class="team-chat-header" id="teamChatHeader"><div><span class="module-overline">SPARKDESK · SUPER TEAM</span><strong id="chatTitle">スーパーチーム</strong><span class="team-chat-subtitle">会話はこのブラウザーに保存されます</span></div><div class="team-header-actions"><button class="module-secondary" id="openAgentCatalog" type="button">＋ エージェント</button><button class="module-secondary" id="shareButton" type="button">共有設定</button></div></div>
           <div class="welcome-block" id="welcomeBlock">
             <div class="eyebrow"><span class="eyebrow-spark">✦</span> あなたのAIワークスペース</div>
             <h1>ひとつの指示から、<br /><span>成果</span>まで。</h1>
             <p class="welcome-subtitle">Web・SNSリサーチ、無料API探索、アプリ開発、自動化まで。<br class="mobile-only" />やりたいことを、そのまま伝えてください。</p>
           </div>
           <div class="composer-wrap" id="composerWrap">
+            <div class="team-quick-actions" aria-label="チームへの依頼方法"><button class="quick-action active" type="button" data-chat-mode="auto">自動で選択</button><button class="quick-action" type="button" id="askAllButton">@all 全員に聞く</button><button class="quick-action" type="button" id="mentionButton" aria-controls="mentionSuggestions" aria-expanded="false">@ AIを指名</button><button class="quick-action" id="composerAddAgent" type="button">＋ 追加</button></div>
             <div class="mode-switch" role="tablist" aria-label="作業モード">
               <button class="mode-tab active" role="tab" aria-selected="true" data-mode="multi"><span class="mode-glyph">✦</span> マルチ</button>
               <button class="mode-tab" role="tab" aria-selected="false" data-mode="search"><span class="mode-glyph search-glyph">⌕</span> 検索</button>
@@ -63,10 +75,10 @@
               <span class="mode-hint" id="modeHint">複数のAIが協力して、最適な答えを見つけます</span>
             </div>
             <div class="composer" id="composer">
-              <textarea id="promptInput" rows="2" placeholder="何をお手伝いしましょう？ なんでも聞いてください。" aria-label="AIへの指示"></textarea>
+              <textarea id="promptInput" rows="2" placeholder="何をお手伝いしましょう？ なんでも聞いてください。" aria-label="AIへの指示" aria-controls="mentionSuggestions"></textarea>
               <div class="composer-toolbar">
                 <div class="composer-tools">
-                  <button class="tool-picker" id="toolPicker" aria-haspopup="true" aria-expanded="false"><span class="tool-picker-icon">✧</span><span id="toolPickerLabel">Spark AI</span><span class="chevron">⌄</span></button>
+              <button class="tool-picker" id="toolPicker" aria-haspopup="true" aria-expanded="false"><span class="tool-picker-icon">✧</span><span id="toolPickerLabel">チームAI</span><span class="chevron">⌄</span></button>
                   <div class="tool-menu hidden" id="toolMenu" role="menu">
                     <div class="menu-overline">AIツールを選択</div>
                     <button role="menuitemcheckbox" aria-checked="true" data-tool="spark"><span class="tool-avatar spark-avatar">✦</span><span><strong>Spark AI</strong><small>バランスのよい回答</small></span><span class="check-mark">✓</span></button>
@@ -77,11 +89,15 @@
                   <span class="tool-separator"></span>
                   <button class="subtle-tool" id="webToggle"><span>◎</span> ウェブ検索 <span class="toggle-dot"></span></button>
                   <button class="subtle-tool attach-button" id="attachButton" aria-label="ファイルを添付"><span>＋</span> 添付</button>
+                  <button class="subtle-tool voice-button" id="voiceInputButton" type="button" aria-label="日本語音声入力">🎙 音声</button>
+                  <input class="visually-hidden" id="attachmentInput" type="file" accept=".txt,.md,.csv,image/*" />
                 </div>
-                <div class="composer-actions"><span class="enter-hint">↵ 送信</span><button class="send-button" id="sendButton" aria-label="送信"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0 6 6m-6-6-6 6" /></svg></button></div>
-              </div>
+              <div class="composer-actions"><span class="enter-hint">⌘/Ctrl + Enter</span><button class="send-button" id="sendButton" aria-label="送信"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0 6 6m-6-6-6 6" /></svg></button></div>
             </div>
-            <div class="composer-footnote"><span class="shield-icon">◈</span> あなたの会話はプライベートです <span class="footnote-dot">·</span> AIの回答は必ずご確認ください</div>
+            <div class="attachment-chip hidden" id="attachmentChip"><span id="attachmentName"></span><button id="removeAttachment" type="button" aria-label="添付を削除">×</button></div>
+            <div class="mention-suggestions hidden" id="mentionSuggestions" role="group" aria-label="チームメンバー"></div>
+            </div>
+            <div class="composer-footnote"><span class="shield-icon" aria-hidden="true">◈</span> <span id="privacyNotice">会話履歴はこのブラウザー内に保存 · 外部AI送信は未接続</span><span class="footnote-dot" aria-hidden="true">·</span> AIの回答は必ずご確認ください</div>
           </div>
           <div class="suggestions" id="suggestions">
             <div class="suggestions-heading"><span>こんなことから始めてみましょう</span><span class="suggestions-note">クリックして入力</span></div>
@@ -107,9 +123,12 @@
           <div class="workspace-footer"><span>sparkdesk <span class="brand-dot">.</span></span><span>ひらめきを、かたちに。</span></div>
         </section>
       </main>
-      <aside class="preview-panel hidden" id="previewPanel" aria-label="生成結果プレビュー">
-        <div class="preview-header"><div><div class="preview-kicker"><span class="preview-live-dot"></span> 生成したアウトプット</div><h2 id="previewHeading">アウトプット</h2></div><button class="quiet-icon" id="closePreview" aria-label="プレビューを閉じる">×</button></div>
-        <div class="preview-tabs"><button class="preview-tab active" data-preview-tab="document">ドキュメント</button><button class="preview-tab" data-preview-tab="sources">ソース <span class="source-count">0</span></button></div>
+      <aside class="preview-panel hidden" id="previewPanel" aria-label="作業ワークスペース">
+        <div class="preview-header"><div><div class="preview-kicker"><span class="preview-live-dot"></span> ローカル作業スペース</div><h2 id="previewHeading">作業ワークスペース</h2></div><button class="quiet-icon" id="closePreview" aria-label="ワークスペースを閉じる">×</button></div>
+        <div class="preview-tabs workspace-tabs" role="tablist" aria-label="ワークスペースの表示"><button class="preview-tab active" role="tab" aria-selected="true" data-workspace-tab="todo">TODO</button><button class="preview-tab" role="tab" aria-selected="false" data-workspace-tab="preview">プレビュー</button><button class="preview-tab" role="tab" aria-selected="false" data-workspace-tab="files">ファイル</button></div>
+        <section class="workspace-pane" id="todoPane"><div class="todo-intro"><span class="panel-kicker">CURRENT TASK</span><strong>このチャットの作業項目</strong><small>表示はローカルUIの進捗です。外部タスクを実行したことを示しません。</small></div><ol class="task-todo-list" id="todoList"><li><span class="todo-check">1</span><span>依頼を整理する</span></li><li><span class="todo-check">2</span><span>回答を作成する</span></li><li><span class="todo-check">3</span><span>内容を確認する</span></li></ol></section>
+        <section class="workspace-pane hidden" id="previewPane">
+        <div class="preview-subtabs"><button class="preview-tab active" data-preview-tab="document">ドキュメント</button><button class="preview-tab" data-preview-tab="sources">ソース <span class="source-count">0</span></button></div>
         <div class="preview-content" id="previewContent">
           <div class="document-sheet" id="documentSheet" contenteditable="false">
             <div class="document-label">SPARKDESK BRIEF <span>·</span> SAMPLE</div>
@@ -127,8 +146,14 @@
         </div>
         <div class="preview-actions"><button class="secondary-action" id="editDocument"><span>✎</span> 編集する</button><button class="secondary-action" id="copyDocument"><span>▣</span> コピー</button><button class="primary-action" id="exportDocument"><span>↓</span> エクスポート</button></div>
         <div class="edit-hint hidden" id="editHint">テキストをクリックして編集できます <button id="doneEditing">完了</button></div>
+        </section>
+        <section class="workspace-pane hidden" id="filesPane"><div class="todo-intro"><span class="panel-kicker">LOCAL FILES</span><strong>このブラウザーの成果物</strong><small>生成ファイルはこの端末内に保存されます。公開リンクはまだ作成されません。</small></div><div class="workspace-file-list" id="workspaceFileList"></div></section>
       </aside>
     </div>
+    <dialog class="app-dialog" id="agentDialog" aria-labelledby="agentDialogTitle"><form method="dialog" class="dialog-shell"><header class="dialog-header"><div><span class="panel-kicker">TEAM CATALOG</span><h2 id="agentDialogTitle">チームにAI・エージェントを追加</h2></div><button class="quiet-icon" value="cancel" aria-label="閉じる">×</button></header><div class="catalog-toolbar"><label class="visually-hidden" for="agentSearch">名前や役割で検索</label><input id="agentSearch" type="search" placeholder="名前・役割で検索"/><span class="catalog-count" id="catalogCount">カタログ</span></div><div class="agent-categories" id="agentCategories" role="tablist" aria-label="エージェントカテゴリ"></div><div class="agent-catalog-grid" id="agentCatalogCards"></div><section class="custom-agent-form"><h3>カスタムAIを作成</h3><div class="custom-agent-fields"><label>名前<input id="customAgentName" maxlength="40" placeholder="例：YouTube企画AI"/></label><label>アイコン<input id="customAgentIcon" maxlength="4" value="✦"/></label><label>役割<input id="customAgentRole" maxlength="90" placeholder="得意な仕事"/></label><label class="wide-field">システムプロンプト<textarea id="customAgentPrompt" rows="2" placeholder="役割・出力方針・守る条件"></textarea></label></div><button class="module-secondary" id="createCustomAgent" type="button">カスタムAIを追加</button></section><footer class="dialog-footer"><span id="selectedAgentCount">0件選択中</span><button class="module-primary" id="confirmAgents" type="button">選択したメンバーを追加</button></footer></form></dialog>
+    <dialog class="app-dialog settings-dialog" id="apiDialog" aria-labelledby="apiDialogTitle"><form method="dialog" class="dialog-shell"><header class="dialog-header"><div><span class="panel-kicker">MODEL CONNECTIONS</span><h2 id="apiDialogTitle">AI・API設定</h2></div><button class="quiet-icon" value="cancel" aria-label="閉じる">×</button></header><section class="settings-card"><div class="settings-card-heading"><span class="provider-monogram">P</span><div><strong>Puter.js · APIキー不要の候補</strong><small id="puterConnectionState">未接続 — 利用者のPuterアカウントが必要</small></div></div><p>接続すると、会話内容がPuterと選択モデルへ送信されます。使用量は利用者のアカウントに記録され、無料枠・レート制限・追加料金が適用されます。無制限ではありません。</p><label class="consent-check"><input type="checkbox" id="puterConsent"/> 外部AIへのデータ送信と利用者アカウントの使用条件を理解しました。</label><button class="module-primary" id="connectPuter" type="button">同意してモデル一覧を読み込む</button><div class="settings-model-row"><label for="modelSelect">チャットモデル</label><select id="modelSelect" disabled><option>接続後にモデル一覧を取得</option></select></div><div class="settings-model-row"><label for="modelSearch">モデルを絞り込む</label><input id="modelSearch" type="search" placeholder="provider・モデル名" disabled/></div></section><section class="settings-card"><span class="panel-kicker">BYOK · API KEY</span><strong>自分のAPIキー</strong><p>この静的プロトタイプではキーを受け付けません。APIキーをlocalStorageに保存せず、安全なサーバー側保管とユーザー認証を用意してから接続します。</p><button class="module-secondary" id="byokInfo" type="button">必要な構成を確認</button></section><footer class="dialog-footer"><span>外部接続はいつでも切断できます。</span><button class="module-secondary" id="disconnectPuter" type="button">切断</button></footer></form></dialog>
+    <dialog class="app-dialog share-dialog" id="shareDialog" aria-labelledby="shareDialogTitle"><form method="dialog" class="dialog-shell"><header class="dialog-header"><div><span class="panel-kicker">SHARING</span><h2 id="shareDialogTitle">共有設定</h2></div><button class="quiet-icon" value="cancel" aria-label="閉じる">×</button></header><p>このプロトタイプでは公開URLや会議共有リンクを発行しません。公開・共有を有効にするには、保存先とアクセス権限の設定が必要です。</p><button class="module-secondary" value="cancel">閉じる</button></form></dialog>
+    <nav class="mobile-bottom-nav" aria-label="モバイル表示切替"><button type="button" data-mobile-view="menu">メニュー</button><button type="button" class="selected" data-mobile-view="chat">チャット</button><button type="button" data-mobile-view="workspace">ワークスペース</button></nav>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/app.js"></script>
   </body>
