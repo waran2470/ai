@@ -254,7 +254,7 @@ function setActiveSection(section) {
 }
 
 const sectionTitles = {
-  home: '新しいチャット', superteam: 'スーパーチーム', research: 'トレンド調査', browser: 'ブラウザー検索', meeting: '会議ロビー',
+  home: '新しいチャット', superteam: 'スーパーチーム', agents: 'AIチーム', skills: 'Skillsライブラリ', plugins: 'プラグイン接続', research: 'トレンド調査', browser: 'ブラウザー検索', meeting: '会議ロビー',
   video: '動画編集', playground: 'コードプレイグラウンド', dev: '開発スタジオ', api: 'AI APIラボ', automation: '自動化フロー',
   integrations: 'Google Workspace', library: 'マイライブラリ',
 };

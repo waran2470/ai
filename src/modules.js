@@ -39,6 +39,43 @@ function pageHeader(eyebrow, title, description, tag = 'デモ環境') {
   return `<div class="module-page-header"><div><span class="module-overline">${eyebrow}</span><h1>${title}</h1><p>${description}</p></div><span class="module-status"><i></i>${tag}</span></div>`;
 }
 
+
+const agentDirectory = [
+  ['Claude','AIモデル','長文の整理・コード・Web制作','anthropic','モデル実体'],['GPT','AIモデル','文章・企画・汎用タスク','openai','モデル実体'],['Gemini','AIモデル','調査・比較・マルチモーダル','google','モデル実体'],['DeepSeek','AIモデル','論理推論・数学・コード','deepseek','モデル実体'],['Grok','AIモデル','率直な分析・アイデア','xai','モデル実体'],['Kimi','AIモデル','長文読解・文書整理','moonshot','モデル実体'],['GLM','AIモデル','文章・コード・多言語','zai','モデル実体'],['MiniMax','AIモデル','文章・音声・マルチタスク','minimax','モデル実体'],
+  ['ディープリサーチ','調査','一次情報・出典・未確認事項を整理','search','役割テンプレート'],['AIスライド','作成','構成・スライド案・話者メモ','slides','役割テンプレート'],['AIウェブサイト','開発','サイト要件・画面構成・UI案','web','役割テンプレート'],['ドキュメント','作成','レポート・議事録・文章編集','docs','役割テンプレート'],['スプレッドシート','作成','表設計・CSV・データ整理','sheets','役割テンプレート'],['ダッシュボード','開発','指標・可視化・画面構成','dashboard','役割テンプレート'],['ソフトウェア設計','開発','アーキテクチャ・実装計画・レビュー','architecture','役割テンプレート'],['ECデザイナー','マーケティング','商品ページ・導線・販促案','commerce','役割テンプレート'],['SEOスペシャリスト','マーケティング','検索意図・ページ構成・メタデータ','seo','役割テンプレート'],['議事録アシスタント','ビジネス','決定・担当・期限を分けて記録','meeting','役割テンプレート'],['ゲームデザイナー','開発','ゲームルール・レベル・プロトタイプ','game','役割テンプレート'],['データアナリスト','分析','データ整理・比較・示唆をまとめる','data','役割テンプレート'],
+];
+const skillDirectory = [
+  ['deep-research','Deep Research','公式情報を軸に複数ソースを調べ、根拠付きで整理','調査'],['youtube-video-research','YouTube調査','動画を一次情報として分析・要約','調査'],['code-reviewer','コードレビュー','不具合・性能・設計上の懸念を優先度付きで確認','開発'],['data-analysis','データ分析','構造化データの分析と可視化','データ'],['office-documents','Office文書','DOCX・XLSX・CSV・PDFの作成・編集','作成'],['webdev','Webアプリ構築','Webサイト・アプリの実装とデリバリー','開発'],['accessibility','アクセシビリティ','WCAG観点のUI・キーボード操作改善','品質'],['video-generation','動画制作','動画生成・編集・エクスポートの案内','メディア'],['automation-and-scheduling','自動化・スケジュール','定期処理や自動化方式の設計','自動化'],['find-skills','スキル探索','目的に合うSkill候補を探す','探索'],
+];
+const pluginDirectory = [
+  ['Manus AI','AI実行','アプリのサーバー経由で利用。プロジェクトクレジットを消費','サーバー設定が必要','候補'],['Puter.js','AI実行','利用者Puterアカウント経由。送信先・利用条件を要確認','利用者の同意とログイン','任意接続'],['Vercel AI SDK','モデル連携','複数プロバイダーAPIを統一する開発SDK','Node依存関係・サーバー資格情報','未接続'],['n8n','自動化','外部サービスを含むイベント駆動フロー','運用環境・認証情報・承認設計','未接続'],['LiveKit','会議','音声・映像会議のSDKとUI部品','ルーム管理・トークン発行サーバー','未接続'],['ffmpeg.wasm','動画','ブラウザー内変換・編集を実装する候補','WASM読込・端末メモリー検証','未接続'],['Google Workspace OAuth / MCP','Workspace','Docs・Sheets・Drive連携の設計候補','OAuth同意・権限スコープ','未接続'],['MCPコネクター','外部ツール','対応サービスのツールを標準化して接続','サーバーURL・認証・権限審査','未接続'],
+];
+function directoryCard([name, group, detail, id, state], index, kind) {
+  const status = kind === 'agent' ? (state === 'モデル実体' ? 'モデル接続を確認' : state) : state;
+  return `<article class="directory-card panel-card" data-search="${escapeHtml(`${name} ${group} ${detail} ${status}`.toLowerCase())}" data-group="${escapeHtml(group)}"><div class="directory-card-top"><span class="directory-mark mark-${index % 6}" aria-hidden="true">${escapeHtml(name.slice(0,2))}</span><span class="directory-state">${escapeHtml(status)}</span></div><span class="directory-kicker">${escapeHtml(group)}</span><h3>${escapeHtml(name)}</h3><p>${escapeHtml(detail)}</p>${kind === 'agent' && state === '役割テンプレート' ? `<button type="button" class="module-secondary directory-action" data-agent-prompt="${escapeHtml(`【${name}の役割テンプレート】${detail}。事実と未確認を区別し、必要なら確認質問をしてください。`) }">依頼文に追加 →</button>` : ''}</article>`;
+}
+function directoryFilters(id, groups) { return `<div class="directory-toolbar panel-card"><label><span class="visually-hidden">検索</span><input type="search" data-directory-search="${id}" placeholder="名前・役割で検索" autocomplete="off"></label><label class="directory-filter-label"><span class="visually-hidden">カテゴリ</span><select data-directory-filter="${id}"><option value="all">すべてのカテゴリ</option>${groups.map((g)=>`<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('')}</select></label><span class="directory-count" data-directory-count="${id}"></span></div>`; }
+function renderAgentDirectory() {
+ const groups=[...new Set(agentDirectory.map((x)=>x[1]))];
+ return `${pageHeader('SPARKDESK · AI TEAM','20の役割から、チームを組む。','モデル接続と役割テンプレートを分けて掲載。テンプレートは実サービスではなく、チャットへ依頼の型を追加します。','カタログ')}<div class="directory-note"><strong>状態の見方</strong><span><i class="status-dot connected"></i>モデル実体：接続設定・利用可否の確認が必要</span><span><i class="status-dot template"></i>役割テンプレート：依頼文のひな型</span></div>${directoryFilters('agents',groups)}<div class="directory-grid" id="agentDirectoryGrid">${agentDirectory.map((x,i)=>directoryCard(x,i,'agent')).join('')}</div>`;
+}
+function renderSkillsDirectory() {
+ const groups=[...new Set(skillDirectory.map((x)=>x[3]))];
+ return `${pageHeader('SPARKDESK · SKILLS','再利用できる仕事の進め方。','Manus環境で利用できるスキル候補を目的別に整理。ここから追加してもSparkDesk内へインストール・実行はされません。','候補一覧')}<div class="module-callout warning-callout"><span>!</span><p><strong>互換性に注意。</strong> Skill形式が同じでも、実行環境に必要なツール・権限・依存関係がなければ動作しません。外部Skillの自動インストールは行いません。</p></div>${directoryFilters('skills',groups)}<div class="directory-grid skill-grid" id="skillDirectoryGrid">${skillDirectory.map(([id,name,detail,group],i)=>directoryCard([name,group,detail,id,'Manus環境の候補'],i,'skill')).join('')}</div><p class="directory-footnote">候補はタスク別の案内です。SparkDesk内のランタイム統合や実行権限を意味しません。</p>`;
+}
+function renderPluginDirectory() {
+ const groups=[...new Set(pluginDirectory.map((x)=>x[1]))];
+ return `${pageHeader('SPARKDESK · EXTENSIONS','つなぐ前に、要件を見える化。','AIモデル、会議、動画、自動化、Workspaceの連携候補と必要条件をまとめました。接続・認証はこのページから開始しません。','接続候補')}<div class="directory-note"><strong>安全な初期状態</strong><span>APIキーはlocalStorageに保存しない</span><span>OAuth・外部操作は明示承認後</span><span>未接続を稼働中と表示しない</span></div>${directoryFilters('plugins',groups)}<div class="directory-grid plugin-grid" id="pluginDirectoryGrid">${pluginDirectory.map((x,i)=>directoryCard(x,i,'plugin')).join('')}</div>`;
+}
+function bindDirectory(section, { usePrompt }) {
+ const id = section === 'agents' ? 'agents' : section === 'skills' ? 'skills' : 'plugins';
+ const root = document.querySelector(`#${id === 'agents' ? 'agentDirectoryGrid' : id === 'skills' ? 'skillDirectoryGrid' : 'pluginDirectoryGrid'}`);
+ const search = document.querySelector(`[data-directory-search="${id}"]`); const filter = document.querySelector(`[data-directory-filter="${id}"]`); const count = document.querySelector(`[data-directory-count="${id}"]`);
+ const update=()=>{let visible=0; root?.querySelectorAll('.directory-card').forEach((card)=>{const okText=card.dataset.search.includes(search.value.trim().toLowerCase());const okGroup=filter.value==='all'||card.dataset.group===filter.value;card.hidden=!(okText&&okGroup);if(!card.hidden)visible++;});count.textContent=`${visible}件`;};
+ search?.addEventListener('input',update);filter?.addEventListener('change',update);update();
+ root?.querySelectorAll('[data-agent-prompt]').forEach((button)=>button.addEventListener('click',()=>usePrompt.fill(button.dataset.agentPrompt)));
+}
+
 function renderResearch() {
   const sources = [
     ['youtube', '▶', 'YouTube', '急上昇・チャンネル・動画構成'],
@@ -102,6 +139,9 @@ function renderLibrary() {
 }
 
 export function renderModule(section) {
+  if (section === 'agents') return renderAgentDirectory();
+  if (section === 'skills') return renderSkillsDirectory();
+  if (section === 'plugins') return renderPluginDirectory();
   if (section === 'research') return renderResearch();
   if (section === 'api') return renderApiLab();
   if (section === 'dev') return renderDevStudio();
@@ -139,6 +179,7 @@ async function copyText(text, toast) {
 }
 
 export function bindModuleEvents(section, { usePrompt, showToast }) {
+  if (['agents','skills','plugins'].includes(section)) bindDirectory(section, { usePrompt });
   document.querySelectorAll('[data-open-module]').forEach((button) => button.addEventListener('click', () => usePrompt.openModule(button.dataset.openModule)));
 
   if (section === 'research') {

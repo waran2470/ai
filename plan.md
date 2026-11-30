@@ -1,56 +1,59 @@
-# SparkDesk AI 拡張計画
+# SparkDesk AI 改善計画
 
-## 目的と実装範囲
+## 目的と範囲
 
-既存のSparkDeskを、リサーチ・開発・自動化に加えて、AIチームチャット、エージェント選択、通常ブラウザー検索、会議リンク、ローカル動画プレビュー、CodePen風コードプレビューをまとめた日本語AIワークスペースに広げる。今回の作業では、現在の静的Webアプリとポート3000のPreviewを維持し、ブラウザー内で安全に可能な操作と、外部サービス接続が必要な操作を区別する。
+SparkDeskを、日本語で使えるリサーチ・開発・自動化向けAIワークスペースとして磨く。今回の合意範囲は、既存の白×グリーンの3ペイン構成・機能・画面遷移を保ったUIの洗練と、利用者が外部AIプロバイダーのAPIキーを用意せずに使えるManus内蔵AIの追加。Puter接続も選択肢として残す。無料API候補やローカルAIを調査し、未接続機能と実装上の限界を正直に区別する。
 
-## 現状とアーキテクチャ
+## アーキテクチャ
 
-現行プロジェクトはHTML/CSS/JavaScriptとNode.js静的配信で、`server`、`database` は無効。ポート3000の既存Previewを使う。今回この二つの機能は有効化しない。静的UIで認証、秘密鍵保管、永続的な共有、会議トークン発行、Google OAuth、自動化エンジンの実行を実装済みとは表示しない。
+アプリは既存のHTML/CSS/JavaScriptとNode.jsを継続し、プラットフォームのAI APIを呼ぶ用途に限ってNodeサーバー機能を有効化する。データベースは有効にしない。ブラウザーは同一オリジンの `/api/models` と `/api/chat` を呼び、サーバーが実行時の `MANUS_API_URL` と `MANUS_API_KEY` を使ってManusのOpenAI互換APIへ中継する。秘密値はサーバーから返さず、HTML、JavaScript、ログ、ビルド成果物にも入れない。モデル一覧は実行時のAPI応答から取得し、モデルIDを推測・固定しない。エラーはHTTP状態と安全に整形した本文を画面へ返す。リクエスト本文・メッセージ数・入力長を制限し、入力ロールを検査する。
 
-会話履歴、カスタムエージェント、ローカル設定はユーザーのブラウザー内に保存し、削除できるようにする。ユーザーAPIキーはlocalStorage等へ保存しない。BYOKを実装するにはユーザーごとの認証・サーバー側プロキシ・KMS等が必要なので、このデモではキー入力を受け付けず、要件だけを表示する。
+Puter.jsは利用者の明示同意後に読み込み、利用者自身のPuterアカウント条件で使う既存経路として残す。Manus AIは別プロバイダーへデータを送るPuter経路とは区別し、どちらの処理でも利用者に送信先と費用負担を示す。サービス間フォールバックや複数AI送信は行わず、追加する場合も送信先・費用・データ共有をユーザーが選べる設計とする。Manus AIでは利用者の外部APIキーや外部AIアカウントは不要だが、インターネット接続は必要で、Manusプロジェクトのクレジットを消費する。無料・無制限・オフラインとは表示しない。
 
-APIキー不要のAI候補としてPuter.jsを任意接続にする。SDKスクリプトは設定画面で説明・明示選択されたときだけ読み込む。接続には利用者自身のPuterアカウント認証が必要であり、選んだモデルへの会話はPuter経由で外部処理される。Puterの無料枠・レート制限・利用料条件に従うため「無制限」は保証しない。接続後に `puter.ai.listModels()` から実在モデルを取得し、チャットは選択したモデルだけに送る。複数AIへの `@all` は費用・枠を意識した上限を設け、送信前にその旨を示す。
-
-## 画面とモジュール
-
-- 左ナビゲーションにホーム、スーパーチーム、リサーチ、開発、APIラボ、自動化、Workspace、ブラウザー、会議、動画編集、コードプレイグラウンド、ライブラリを追加する。
-- 中央に会話・作業画面を置く。AIモデルと専門エージェントの選択、`@名前`／`@all`、テキスト・画像・CSV等の添付、日本語音声入力、提案カードを備える。履歴と成果物は同じブラウザー内で復元・削除できる。
-- 右ワークスペースはTODO、プレビュー、ファイルのタブを持つ。既存のドキュメントプレビューを保持し、未生成・未接続のデータを偽装しない。
-- ブラウザーは通常の外部HTTPS検索・閲覧リンクを開き、学校ネットワークで拒否されたときは管理者への確認を案内する。MDM、コンテンツフィルター、学校ネットワークの回避機能は実装しない。
-- 会議はZoom／Meet／Teams／Jitsi等の既存HTTPS招待URLを入力して開くロビーにする。会議室のホスト、認証、参加者制御、録画は各サービス側の設定が必要だと明示する。
-- 動画編集はユーザーが選択したローカル動画のプレビュー、トリム区間指定、字幕テキスト／VTT出力までを行う。動画の再エンコードや実ファイル書き出しは、端末別対応確認とエンコード基盤が整うまで未接続と表示する。素材は明示的操作なしに送信しない。
-- コードプレイグラウンドはHTML／CSS／JavaScriptを編集し、専用の `iframe sandbox="allow-scripts"` 内でネットワークを無効化したプレビューを行う。ソースのコピー・ダウンロード・ブラウザー内保存を可能にする。高リスクの実行に必要なOSレベルの隔離を提供するものではない。
-- 自動化／Workspaceは既存の保存・テンプレート機能を残し、外部送信等の副作用前に承認する設計を目立たせる。
+公開は静的フロントエンドとコンテナ側APIを組み合わせる。既存の `build` を保ち、DockerfileでNodeサーバーを起動し、`/api/*` をserver、残りをstaticへルーティングする。APIと静的アセットはキャッシュしない。現在のオーナー限定公開を維持し、アプリを公開共有へ変更しない。新たなユーザー認証・データベースは今回追加しない。
 
 ## デザインと操作
 
-既存のSparkDeskデザインを引き継ぐ。白・オフホワイトの作業面と柔らかなグリーンを基調に、スーパーチームではモデル・専門エージェントの役割を色だけに頼らず名前・状態ラベルでも示す。PCでは左ナビ、中央チャット、右作業パネルの3ペイン。狭い画面ではメニュー／チャット／ワークスペースを切り替え、タッチ領域を広くする。ネイティブのbutton、label、inputを使い、明確なキーボードフォーカス、読める見出し、ライブ通知、動きを抑える設定への対応を保つ。
+### デザイン判断
+
+- **Mode:** Redesign · Preserve。現行機能を維持し、限定的に視覚品質を高める。
+- **Preserve:** SparkDeskのワードマーク、白・オフホワイトとグリーンの識別性、左ナビ・中央ワークスペース・右プレビュー、既存のナビゲーションラベル、ローカル履歴キー、同意文、ダークモード、レスポンシブ動作、キーボード操作。
+- **Improve:** 文字の読みやすさと階層、見出しと本文の比率、余白、パネル境界、コントラスト、ボタンのhover/focus/disabled/loading状態、AI接続状態と費用の表示。
+- **Remove:** 実接続がないのに稼働中に見えるステータス表示、低コントラストで小さすぎる補助文字、未実行の作業をライブ活動に見せる表示。
+- **Protected contracts:** HTMLの既存ID、フォーム順・同意、localStorageの既存キー、ナビゲーション、アクセシビリティ、既存公開URL・owner-only公開。
+- **Design Read + dials:** 日本語のAIビルダーワークスペース／利用者は学生・個人開発者／編集的なBuilder SaaS／Preserve。Visual variance 4、motion 3、information densityは現状維持、asset dependence 2、brand fidelity 9。余白やタイポグラフィを整えるが、操作密度を落とさず、動きは短い状態変化に限定する。
+- **Color / type / spacing:** グリーン `#16895a` をブランド色として維持し、ニュートラルを明瞭化。見出しはDM SansとNoto Sans JP、本文も同系統で可読性を優先。8pxを基礎に間隔を整理し、パネルは10–12px程度の角丸、浅い影と細い境界線を使う。暗色ネオンや強いグラデーションは使わない。
+- **Interaction / accessibility:** 可視の `:focus-visible`、読みやすい本文サイズ、色だけに頼らない接続状態とエラー表示、prefers-reduced-motionを維持する。
+- **Highest risk / fallback:** 大量の既存画面を一括で再配置して機能・履歴を壊すこと。既存3ペインとDOM IDを保ち、まずトークンと共通部品を調整し、問題が出た場合はCSS差分を切り戻せるようにする。
+
+### 追加ページ v0
+
+既存SPAとブランドを保ち、左ナビから「AIチーム」「Skillsライブラリ」「プラグイン接続」を開けるようにする。AIチームは20件（モデル8件＋役割テンプレート12件）とし、検索・カテゴリフィルターを提供する。モデルは接続確認が取れるまでは未接続扱い、役割テンプレートは依頼文の追加だけを提供する。Skillsは候補・互換性注意を説明し、プラグインページは要件と状態だけを列挙して、無断接続をしない。既存の`moduleView`内でSPA表示し、実際のURLルートは`/`のまま維持する。
+
+## AI接続とセキュリティ
+
+- Manus内蔵AI: サーバー側のみから呼び出し、モデル一覧を実データから取得する。キーはプラットフォーム実行環境から実行時に読む。プロジェクトクレジットが使用されることを設定画面・送信UIで明示する。
+- Puter.js: 現在の明示同意とPuterアカウント認証のフローを維持する。ユーザー枠・制限・料金はPuter側の条件に従い、無制限を保証しない。
+- BYOK: 追加要望にある `localStorage` 保存は採用しない。認証付きのユーザー別安全なサーバー保管・中継を設計するまでキー入力欄を作らない。
+- マルチプロバイダー自動切替: 料金・プライバシー・保持方針の異なるサービス間で無断再送しない。利用者ごとの明示設定がない限り自動フォールバックしない。
+- 検索・SNS: Manus AIチャットだけではライブWeb検索、YouTube/Twitch/X API、文字起こし、トレンド集計は実行できない。公式API・公開フィードなどを別途統合しない限り、UIを実検索済みと表示しない。学校MDM・ネットワーク制限・ログイン制限を迂回しない。
 
 ## 主なファイル
 
-- `index.html`: アプリシェル、チームチャット、モーダル、右ワークスペース、追加ナビゲーション。
-- `src/app.js`: チャット、任意Puter接続、履歴、エージェント、ファイル／音声入力、ワークスペースタブ。
-- `src/advanced.js`: ブラウザー、会議ロビー、動画プレビュー、サンドボックス付きコードプレイグラウンド。
-- `src/modules.js`: 既存のリサーチ、開発、API、オートメーション、Workspace画面とイベント。
-- `src/styles.css`, `src/modules.css`, `src/advanced.css`: ブランド、レスポンシブ、各追加画面。
-- `TODO.md`: 要件別の実装済み／一部実装／未接続の状態。
+- `index.html`: アプリシェル、モデル接続・費用表示、既存設定ダイアログ。
+- `src/app.js`: AIプロバイダー選択、モデル一覧、Manus API呼び出し、Puter経路、チャット履歴。
+- `server.mjs`: 静的ファイル配信に加え、health、モデル一覧、チャット中継のAPI。
+- `Dockerfile`: Nodeサーバーの本番実行契約。
+- `src/styles.css`, `src/modules.css`, `src/advanced.css`, `src/polish-v0.css`: 既存ブランドに合わせた視覚の磨き込み。v0は別ファイルで差分を分離し、利用者Preview確認前に大きな再配置を行わない。
+- `plan.md`, `TODO.md`: 設計根拠、実装・未接続状態。
 
-## 依存と制約
+## 未実装・調査対象
 
-外部AI接続は利用者が設定画面で同意したときにのみPuter.jsを読み込む。モデルカタログはPuter公式 `listModels()` APIの実応答だけを表示する。利用者側の認証・無料枠・料金・利用制限はPuterアカウントの現行条件に従う。BYOK、Zoom風の独自会議ホスト、OAuth、Google Docs/Sheets書込み、外部自動化実行、動画再エンコードはユーザー側アカウントと安全なサーバー機能が必要であり、今回は接続しない。
+無料API候補11社とManus内蔵AIの無料条件・カード要否・上限・機能・データ取扱いを公式ソースで調査し、結果を `research/free-api-comparison.md` と候補別ノートへ記録した。SparkDeskでの各外部API接続互換性とオフライン対応は未検証。独自Zoom会議サーバー、端末別動画再エンコード、Google Docs/Sheets OAuth書込み、SNS投稿、外部自動化実行、認証付きBYOK、持続的な共有ストレージは今回の承認範囲外で、未接続として区別する。
 
-## 参照した公式資料
+## 参照仕様
 
-- [Puter.js AI chat](https://docs.puter.com/AI/chat/) — ブラウザーSDK、モデル選択、ストリーミング。
-- [Puter.js model catalog](https://docs.puter.com/AI/listModels) — モデルID、provider、価格／能力情報の取得。
-- [Puter User-Pays model](https://docs.puter.com/user-pays-model/) — 利用者アカウントと利用枠・支払責任。
-- [Puter rate limits and quotas](https://docs.puter.com/rate-limits-and-quotas/) — 月次枠、429/402等の制限。
-- [Puter security](https://docs.puter.com/security/) — Webアプリのユーザー認証とアプリ単位の権限。
-- [Apple content filtering](https://support.apple.com/guide/deployment/filter-content-dep1129ff8d2/web) — MDMによるWebアクセス制御。
-- [LiveKit JavaScript SDK](https://docs.livekit.io/reference/client-sdk-js/) / [Jitsi iframe API](https://jitsi.github.io/handbook/docs/dev-guide/dev-guide-iframe/) — 外部会議基盤の要件。
-- [FFmpeg.wasm FAQ](https://ffmpegwasm.netlify.app/docs/faq/) / [MDN WebCodecs](https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API) — ブラウザー動画処理の互換・性能制約。
-- [CodeMirror](https://codemirror.net/) / [WHATWG iframe](https://html.spec.whatwg.org/multipage/iframe-embed-object.html) — モバイル編集とプレビュー分離。
-- [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html) — BYOK・秘密情報管理。
-- [Google Drive OAuth scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) — Workspaceの最小権限。
-- [n8n webhook](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/) / [human-in-the-loop](https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools) — 自動化トリガーと承認。
+- `webdev/references/llm.md`: ManusのOpenAI互換チャットAPI、モデル一覧、画像・ファイル制約、応答処理。
+- `webdev/references/service-api.md`: `MANUS_API_URL` / `MANUS_API_KEY`のサーバー側実行時利用とエラー処理。
+- `webdev/references/build-contracts.md`: 静的サイトとコンテナのハイブリッド公開契約。
+- 現行のPuter資料・各サービスの公式ドキュメントは、今回の調査結果に出典付きで記録する。
