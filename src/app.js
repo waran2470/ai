@@ -1,3 +1,5 @@
+import { bindModuleEvents, renderModule } from './modules.js';
+
 const input = document.querySelector('#promptInput');
 const sendButton = document.querySelector('#sendButton');
 const toolPicker = document.querySelector('#toolPicker');
@@ -8,9 +10,20 @@ const suggestions = document.querySelector('#suggestions');
 const conversation = document.querySelector('#conversation');
 const previewPanel = document.querySelector('#previewPanel');
 const toastElement = document.querySelector('#toast');
+const moduleView = document.querySelector('#moduleView');
+const capabilityHub = document.querySelector('#capabilityHub');
 const selectedTools = new Set(['spark']);
 let currentMode = 'multi';
 let toastTimer;
+const sectionTitles = {
+  home: '新しいチャット',
+  research: 'トレンド調査',
+  dev: '開発スタジオ',
+  api: '無料AI APIラボ',
+  automation: '自動化フロー',
+  integrations: '連携・出力',
+  library: 'マイライブラリ',
+};
 
 const toolNames = {
   spark: 'Spark AI',
@@ -30,6 +43,41 @@ function showToast(message) {
   toastElement.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastElement.classList.remove('show'), 2500);
+}
+
+function setActiveSection(section) {
+  const isHome = section === 'home';
+  const hasConversation = conversation.children.length > 0;
+  welcomeBlock.classList.toggle('hidden', !isHome || hasConversation);
+  document.querySelector('#composerWrap').classList.toggle('hidden', !isHome);
+  suggestions.classList.toggle('hidden', !isHome || hasConversation);
+  capabilityHub.classList.toggle('hidden', !isHome || hasConversation);
+  conversation.classList.toggle('hidden', !isHome || !hasConversation);
+  moduleView.classList.toggle('hidden', isHome);
+  document.querySelector('#breadcrumbTitle').textContent = sectionTitles[section] || sectionTitles.home;
+  document.querySelectorAll('.nav-item[data-nav]').forEach((item) => item.classList.toggle('active', item.dataset.nav === section));
+  previewPanel.classList.add('hidden');
+  if (isHome) return;
+  moduleView.innerHTML = renderModule(section);
+  bindModuleEvents(section, {
+    showToast,
+    usePrompt: {
+      submit: (text, mode = 'multi') => {
+        setMode(mode);
+        setActiveSection('home');
+        input.value = text;
+        submitPrompt();
+      },
+      fill: (text, mode = 'multi') => {
+        setMode(mode);
+        setActiveSection('home');
+        input.value = text;
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      },
+      openModule: (target) => setActiveSection(target),
+    },
+  });
 }
 
 function updateToolPicker() {
@@ -146,6 +194,7 @@ function submitPrompt() {
   }
   welcomeBlock.classList.add('hidden');
   suggestions.classList.add('hidden');
+  capabilityHub.classList.add('hidden');
   conversation.classList.remove('hidden');
   createMessage('user', prompt);
   input.value = '';
@@ -257,8 +306,10 @@ document.querySelector('#exportDocument').addEventListener('click', () => {
 
 // Navigation and sample history controls.
 document.querySelector('#newChatButton').addEventListener('click', () => {
+  setActiveSection('home');
   welcomeBlock.classList.remove('hidden');
   suggestions.classList.remove('hidden');
+  capabilityHub.classList.remove('hidden');
   conversation.replaceChildren();
   conversation.classList.add('hidden');
   previewPanel.classList.add('hidden');
@@ -272,12 +323,12 @@ document.querySelectorAll('.history-item').forEach((item) => item.addEventListen
   showToast(`「${item.textContent.trim()}」を選択しました`);
 }));
 document.querySelectorAll('.nav-item').forEach((item) => item.addEventListener('click', () => {
-  document.querySelectorAll('.nav-item').forEach((row) => row.classList.remove('active'));
-  item.classList.add('active');
-  if (item.dataset.nav === 'discover') setMode('search');
+  setActiveSection(item.dataset.nav);
   if (item.dataset.nav === 'home') setMode('multi');
-  showToast(item.textContent.trim());
+  if (item.dataset.nav === 'research') setMode('search');
+  showToast(sectionTitles[item.dataset.nav] || item.textContent.trim());
 }));
+document.querySelectorAll('.capability-card').forEach((button) => button.addEventListener('click', () => setActiveSection(button.dataset.openModule)));
 document.querySelector('#explorePlans').addEventListener('click', () => showToast('プラン情報はデモではご利用いただけません'));
 document.querySelector('#attachButton').addEventListener('click', () => showToast('ファイル添付はデモではご利用いただけません'));
 document.querySelectorAll('.icon-button, .quiet-icon:not(#closePreview), .small-avatar').forEach((button) => button.addEventListener('click', () => showToast('SparkDeskへようこそ')));
