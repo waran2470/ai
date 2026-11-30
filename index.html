@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8f6" />
+    <meta name="description" content="調べる、考える、つくる。ひとつの場所から始めるAIワークスペース。" />
+    <title>SparkDesk — AIワークスペース</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="メインメニュー">
+        <a class="brand" href="#home" aria-label="SparkDesk ホーム">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M17.7 2.8 7.3 17.1h7.3l-.8 12.1 11-15.1h-7.3l.2-11.3Z" fill="currentColor"/><circle cx="24.5" cy="7.5" r="2.1" fill="#b6efcd"/></svg></span>
+          <span class="brand-name">sparkdesk<span class="brand-dot">.</span></span>
+        </a>
+        <button class="new-chat-button" id="newChatButton"><span class="plus-icon">＋</span> 新しいチャット <span class="shortcut">⌘ K</span></button>
+        <div class="sidebar-label">ワークスペース</div>
+        <nav class="primary-nav">
+          <button class="nav-item active" data-nav="home"><span class="nav-icon">⌂</span> ホーム</button>
+          <button class="nav-item" data-nav="library"><span class="nav-icon">▤</span> マイライブラリ <span class="nav-count">4</span></button>
+          <button class="nav-item" data-nav="discover"><span class="nav-icon">✳</span> 探索する</button>
+        </nav>
+        <div class="sidebar-divider"></div>
+        <div class="history-heading"><span class="sidebar-label">最近のチャット</span><button class="quiet-icon" aria-label="検索">⌕</button></div>
+        <div class="history-list" id="historyList">
+          <button class="history-item selected"><span class="history-bullet"></span> 2025年のAIトレンドを調査</button>
+          <button class="history-item"><span class="history-bullet"></span> ブランドのトーンを整理</button>
+          <button class="history-item"><span class="history-bullet"></span> 週末の京都旅行プラン</button>
+          <button class="history-item"><span class="history-bullet"></span> 新サービスのアイデア出し</button>
+        </div>
+        <div class="sidebar-bottom">
+          <div class="upgrade-card"><div class="upgrade-spark">✦</div><div><strong>もっと自由に、AIを。</strong><p>あなたの仕事に合う使い方を見つけよう。</p><button id="explorePlans">プランを見る <span>→</span></button></div></div>
+          <button class="profile-button"><span class="avatar">Y</span><span class="profile-copy"><strong>吉村 わら</strong><small>Free プラン</small></span><span class="more-dots">···</span></button>
+        </div>
+      </aside>
+
+      <main class="main-area" id="home">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>ワークスペース</span><span class="crumb-divider">/</span><strong>新しいチャット</strong></div>
+          <div class="topbar-actions"><span class="status-pill"><i></i> すべてのシステムが稼働中</span><button class="icon-button" aria-label="ヘルプ">?</button><button class="avatar small-avatar" aria-label="アカウント">Y</button></div>
+        </header>
+        <section class="workspace" aria-label="AIワークスペース">
+          <div class="welcome-block" id="welcomeBlock">
+            <div class="eyebrow"><span class="eyebrow-spark">✦</span> あなたのAIワークスペース</div>
+            <h1>ひとつの指示から、<br /><span>成果</span>まで。</h1>
+            <p class="welcome-subtitle">調べる、考える、つくる。<br class="mobile-only" />やりたいことを、そのまま伝えてください。</p>
+          </div>
+          <div class="composer-wrap">
+            <div class="mode-switch" role="tablist" aria-label="作業モード">
+              <button class="mode-tab active" role="tab" aria-selected="true" data-mode="multi"><span class="mode-glyph">✦</span> マルチ</button>
+              <button class="mode-tab" role="tab" aria-selected="false" data-mode="search"><span class="mode-glyph search-glyph">⌕</span> 検索</button>
+              <button class="mode-tab" role="tab" aria-selected="false" data-mode="create"><span class="mode-glyph">▧</span> 作成</button>
+              <span class="mode-hint" id="modeHint">複数のAIが協力して、最適な答えを見つけます</span>
+            </div>
+            <div class="composer" id="composer">
+              <textarea id="promptInput" rows="2" placeholder="何をお手伝いしましょう？ なんでも聞いてください。" aria-label="AIへの指示"></textarea>
+              <div class="composer-toolbar">
+                <div class="composer-tools">
+                  <button class="tool-picker" id="toolPicker" aria-haspopup="true" aria-expanded="false"><span class="tool-picker-icon">✧</span><span id="toolPickerLabel">Spark AI</span><span class="chevron">⌄</span></button>
+                  <div class="tool-menu hidden" id="toolMenu" role="menu">
+                    <div class="menu-overline">AIツールを選択</div>
+                    <button role="menuitemcheckbox" aria-checked="true" data-tool="spark"><span class="tool-avatar spark-avatar">✦</span><span><strong>Spark AI</strong><small>バランスのよい回答</small></span><span class="check-mark">✓</span></button>
+                    <button role="menuitemcheckbox" aria-checked="false" data-tool="research"><span class="tool-avatar research-avatar">⌕</span><span><strong>リサーチャー</strong><small>情報を深く調査</small></span><span class="check-mark">✓</span></button>
+                    <button role="menuitemcheckbox" aria-checked="false" data-tool="writer"><span class="tool-avatar writer-avatar">✎</span><span><strong>ライター</strong><small>伝わる文章を作成</small></span><span class="check-mark">✓</span></button>
+                    <button role="menuitemcheckbox" aria-checked="false" data-tool="analyst"><span class="tool-avatar analyst-avatar">◫</span><span><strong>アナリスト</strong><small>整理して洞察を発見</small></span><span class="check-mark">✓</span></button>
+                  </div>
+                  <span class="tool-separator"></span>
+                  <button class="subtle-tool" id="webToggle"><span>◎</span> ウェブ検索 <span class="toggle-dot"></span></button>
+                  <button class="subtle-tool attach-button" id="attachButton" aria-label="ファイルを添付"><span>＋</span> 添付</button>
+                </div>
+                <div class="composer-actions"><span class="enter-hint">↵ 送信</span><button class="send-button" id="sendButton" aria-label="送信"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0 6 6m-6-6-6 6" /></svg></button></div>
+              </div>
+            </div>
+            <div class="composer-footnote"><span class="shield-icon">◈</span> あなたの会話はプライベートです <span class="footnote-dot">·</span> AIの回答は必ずご確認ください</div>
+          </div>
+          <div class="suggestions" id="suggestions">
+            <div class="suggestions-heading"><span>こんなことから始めてみましょう</span><span class="suggestions-note">クリックして入力</span></div>
+            <div class="suggestion-grid">
+              <button class="suggestion-card" data-prompt="生成AIの最新トレンドを調べて、注目企業と今後の展望をまとめて"><span class="suggestion-icon purple">⌕</span><span><strong>深くリサーチする</strong><small>調べて、要点をまとめる</small></span><span class="suggestion-arrow">↗</span></button>
+              <button class="suggestion-card" data-prompt="新しいコーヒーブランドのローンチ企画を考えて。ターゲットは20代"><span class="suggestion-icon orange">✳</span><span><strong>アイデアを広げる</strong><small>ひらめきを形にする</small></span><span class="suggestion-arrow">↗</span></button>
+              <button class="suggestion-card" data-prompt="週末の京都旅行を計画して。混雑を避ける穴場とおいしいランチも知りたい"><span class="suggestion-icon green">⌖</span><span><strong>旅の計画を立てる</strong><small>あなただけのプランを</small></span><span class="suggestion-arrow">↗</span></button>
+              <button class="suggestion-card" data-prompt="この文章を、自然で読みやすいトーンに書き直して："><span class="suggestion-icon blue">✎</span><span><strong>文章を磨き上げる</strong><small>書くことを、もっと自由に</small></span><span class="suggestion-arrow">↗</span></button>
+            </div>
+          </div>
+          <div class="conversation hidden" id="conversation" aria-live="polite"></div>
+          <div class="workspace-footer"><span>sparkdesk <span class="brand-dot">.</span></span><span>ひらめきを、かたちに。</span></div>
+        </section>
+      </main>
+      <aside class="preview-panel hidden" id="previewPanel" aria-label="生成結果プレビュー">
+        <div class="preview-header"><div><div class="preview-kicker"><span class="preview-live-dot"></span> 生成したアウトプット</div><h2 id="previewHeading">アウトプット</h2></div><button class="quiet-icon" id="closePreview" aria-label="プレビューを閉じる">×</button></div>
+        <div class="preview-tabs"><button class="preview-tab active" data-preview-tab="document">ドキュメント</button><button class="preview-tab" data-preview-tab="sources">ソース <span class="source-count">3</span></button></div>
+        <div class="preview-content" id="previewContent">
+          <div class="document-sheet" id="documentSheet" contenteditable="false">
+            <div class="document-label">SPARKDESK BRIEF <span>·</span> 2025</div>
+            <h3 id="documentTitle">AIの進化が<br />ひらく、新しい可能性</h3>
+            <p class="document-intro" id="documentIntro">AIの進化は、働き方や創造のあり方をどのように変えていくのでしょうか。注目すべき変化と、これからの展望をまとめました。</p>
+            <div class="doc-divider"></div>
+            <h4>いま注目すべき3つの変化</h4>
+            <div class="doc-point"><span>01</span><div><strong>AIエージェントの実用化</strong><p>複数の工程を自律的に進めるAIが、日々の業務に浸透し始めています。</p></div></div>
+            <div class="doc-point"><span>02</span><div><strong>誰もが使える創造ツールへ</strong><p>専門知識がなくても、言葉からアイデアを形にできる環境が整っています。</p></div></div>
+            <div class="doc-point"><span>03</span><div><strong>人とAIの協働がスタンダードに</strong><p>AIをパートナーとして活用するチームが、新しい価値を生み出しています。</p></div></div>
+            <div class="doc-callout"><span>✦</span><p>大切なのは、AIを使うこと自体ではなく、<strong>何を実現したいか</strong>を考えること。</p></div>
+            <div class="doc-footer"><span>SPARKDESK</span><span>1 / 1</span></div>
+          </div>
+          <div class="sources-view hidden" id="sourcesView"><div class="source-intro">回答の参考にした情報</div><a href="#source1" class="source-card"><span class="source-favicon violet-favicon">T</span><span><strong>AI Trends Report 2025</strong><small>technologyreview.com · 2025年</small></span><span class="source-open">↗</span></a><a href="#source2" class="source-card"><span class="source-favicon blue-favicon">N</span><span><strong>State of AI Report</strong><small>hai.stanford.edu · 2025年</small></span><span class="source-open">↗</span></a><a href="#source3" class="source-card"><span class="source-favicon orange-favicon">M</span><span><strong>生成AIの活用動向調査</strong><small>総務省 · 2025年</small></span><span class="source-open">↗</span></a><div class="sources-disclaimer">出典の内容は、必ずリンク先でご確認ください。</div></div>
+        </div>
+        <div class="preview-actions"><button class="secondary-action" id="editDocument"><span>✎</span> 編集する</button><button class="secondary-action" id="copyDocument"><span>▣</span> コピー</button><button class="primary-action" id="exportDocument"><span>↓</span> エクスポート</button></div>
+        <div class="edit-hint hidden" id="editHint">テキストをクリックして編集できます <button id="doneEditing">完了</button></div>
+      </aside>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>
