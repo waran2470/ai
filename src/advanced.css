@@ -154,6 +154,8 @@
 .video-edit-actions{display:flex;align-items:center;gap:9px;margin-top:10px}
 .video-edit-actions button{min-height:34px}
 .video-edit-actions span{color:#879288;font-size:8px}
+.video-time-row input:disabled,.video-time-row button:disabled,.video-edit-actions button:disabled,.caption-card button:disabled{opacity:.55;cursor:not-allowed}
+.video-edit-actions span[role=status]{line-height:1.6}
 .caption-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px}
 .caption-card>div{grid-column:1/-1}
 .caption-card p{margin:0;color:#8c968e;font-size:8px;line-height:1.6}

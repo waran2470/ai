@@ -34,7 +34,7 @@ function renderVideo() {
 
 function renderPlayground() {
   return `${header('CODE PLAYGROUND · LOCAL PREVIEW', '書いて、すぐ試す。', 'HTML・CSS・JavaScriptを編集し、ネットワークを制限したiframeでプレビューします。コードはこのブラウザーに保存できます。')}
-    <div class="module-callout warning-callout"><span>!</span><p><strong>任意コードの実行にはリスクがあります。</strong> プレビューは別オリジン相当のsandboxに置き、外部通信を無効化します。OSレベルの完全隔離ではないため、信頼できないコードは実行しないでください。</p></div>
+    <div class="module-callout warning-callout"><span>!</span><p><strong>任意コードの実行にはリスクがあります。</strong> プレビューは別オリジン相当のsandboxに置き、外部通信を無効化します。ダウンロードしたHTMLはiframe sandboxの外で開かれるため、CSPを付けても完全な隔離ではありません。信頼できないコードは実行・開かないでください。</p></div>
     <div class="playground-layout"><section class="playground-editor panel-card"><div class="playground-toolbar"><div class="playground-tabs" role="tablist" aria-label="コードの種類"><button class="playground-tab active" type="button" role="tab" aria-selected="true" data-code-tab="html">HTML</button><button class="playground-tab" type="button" role="tab" aria-selected="false" data-code-tab="css">CSS</button><button class="playground-tab" type="button" role="tab" aria-selected="false" data-code-tab="js">JavaScript</button></div><button class="module-secondary" id="runPlayground" type="button">▶ 実行</button></div><label class="visually-hidden" id="codeEditorLabel" for="playgroundHtml">HTMLコード</label><textarea class="playground-code" id="playgroundHtml" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="HTMLコード"></textarea><textarea class="playground-code hidden" id="playgroundCss" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CSSコード"></textarea><textarea class="playground-code hidden" id="playgroundJs" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JavaScriptコード"></textarea><div class="playground-actions"><button class="module-secondary" id="savePlayground" type="button">このブラウザーに保存</button><button class="module-secondary" id="copyPlayground" type="button">コードをコピー</button><button class="module-secondary" id="downloadPlayground" type="button">HTMLを保存</button></div></section><section class="playground-preview panel-card"><div class="playground-preview-heading"><div><span class="panel-kicker">SANDBOX PREVIEW</span><strong>実行結果</strong></div><span class="sandbox-badge">ネットワーク制限</span></div><iframe id="playgroundFrame" title="サンドボックス内のコードプレビュー" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></section></div>`;
 }
 
@@ -108,6 +108,7 @@ function bindMeeting(showToast) {
     let url;
     try { url = new URL(urlInput.value.trim()); } catch { showToast('会議のHTTPS招待URLを入力してください'); return; }
     if (url.protocol !== 'https:') { showToast('HTTPSの会議リンクのみ開けます'); return; }
+    if (!window.confirm(`この会議リンクを開きますか？\n接続先ホスト: ${url.host}\nリンクを持つ人が参加できる設定もあります。参加権限を確認してください。`)) return;
     openExternal(url.href, showToast);
   });
   document.querySelector('#copyMeetingLink').addEventListener('click', async () => {
@@ -130,36 +131,87 @@ function bindVideo(showToast) {
   const status = document.querySelector('#clipStatus');
   let videoUrl = '';
   let clipLoop = false;
+  let metadataReady = false;
+  video.controls = false;
+  const rangeButtons = [document.querySelector('#setClipStart'), document.querySelector('#setClipEnd')];
+  const vttButton = document.querySelector('#downloadVtt');
+  const setControlsEnabled = (enabled) => {
+    startInput.disabled = !enabled;
+    endInput.disabled = !enabled;
+    rangeButtons.forEach((button) => { button.disabled = !enabled; });
+    playButton.disabled = !enabled;
+    vttButton.disabled = !enabled;
+  };
+  const validRange = () => metadataReady && Number.isFinite(video.duration) && video.duration > 0
+    && Number.isFinite(startInput.valueAsNumber) && Number.isFinite(endInput.valueAsNumber)
+    && startInput.valueAsNumber >= 0 && startInput.valueAsNumber < endInput.valueAsNumber
+    && endInput.valueAsNumber <= video.duration;
+  const updateRangeState = () => {
+    const valid = validRange();
+    playButton.disabled = !valid;
+    vttButton.disabled = !valid;
+    if (metadataReady) status.textContent = valid
+      ? `動画の長さ ${video.duration.toFixed(1)} 秒 · トリム範囲を確認済み · ローカルのみ`
+      : '開始・終了を確認してください（0 ≤ 開始 < 終了 ≤ 動画の長さ）';
+  };
   fileInput.addEventListener('change', () => {
+    clipLoop = false;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    metadataReady = false;
+    setControlsEnabled(false);
+    startInput.value = '0';
+    endInput.value = '0';
+    startInput.removeAttribute('max');
+    endInput.removeAttribute('max');
+    status.textContent = 'ファイル未選択';
+    if (videoUrl) URL.revokeObjectURL(videoUrl);
+    videoUrl = '';
     const file = fileInput.files?.[0];
     if (!file) return;
-    if (videoUrl) URL.revokeObjectURL(videoUrl);
     videoUrl = URL.createObjectURL(file);
     video.src = videoUrl;
+    video.load();
     document.querySelector('#videoFileName').textContent = file.name;
     empty.classList.add('hidden');
-    playButton.disabled = false;
     status.textContent = 'メタデータを読み込み中';
   });
   video.addEventListener('loadedmetadata', () => {
+    if (!Number.isFinite(video.duration) || video.duration <= 0) {
+      metadataReady = false;
+      status.textContent = '無効な動画形式または長さです。別の動画ファイルを選んでください';
+      return;
+    }
+    metadataReady = true;
     startInput.max = String(video.duration);
     endInput.max = String(video.duration);
-    endInput.value = String(video.duration.toFixed(1));
-    status.textContent = `動画の長さ ${video.duration.toFixed(1)} 秒 · ローカルのみ`;
+    endInput.value = String(video.duration);
+    setControlsEnabled(true);
+    updateRangeState();
   });
+  video.addEventListener('error', () => {
+    metadataReady = false;
+    clipLoop = false;
+    setControlsEnabled(false);
+    status.textContent = '動画を読み込めませんでした。形式またはファイルを確認してください';
+  });
+  startInput.addEventListener('input', updateRangeState);
+  endInput.addEventListener('input', updateRangeState);
   const setTime = (input, value) => {
     const numeric = Number(value);
-    if (!Number.isFinite(numeric)) return;
-    input.value = String(Math.max(0, Math.min(video.duration || 0, numeric)).toFixed(1));
+    if (!metadataReady || !Number.isFinite(numeric) || !Number.isFinite(video.duration)) return;
+    input.value = String(Math.max(0, Math.min(video.duration, numeric)));
+    updateRangeState();
   };
   document.querySelector('#setClipStart').addEventListener('click', () => {
-    if (!video.src) return;
+    if (!metadataReady) return;
     setTime(startInput, video.currentTime);
     if (Number(startInput.value) >= Number(endInput.value)) setTime(endInput, video.duration);
     showToast('トリム開始位置を設定しました');
   });
   document.querySelector('#setClipEnd').addEventListener('click', () => {
-    if (!video.src) return;
+    if (!metadataReady) return;
     setTime(endInput, video.currentTime);
     if (Number(endInput.value) <= Number(startInput.value)) setTime(startInput, 0);
     showToast('トリム終了位置を設定しました');
@@ -167,17 +219,17 @@ function bindVideo(showToast) {
   playButton.addEventListener('click', async () => {
     const start = Number(startInput.value);
     const end = Number(endInput.value);
-    if (!video.src || end <= start) { showToast('終了位置は開始位置より後にしてください'); return; }
+    if (!validRange()) { showToast('有効な動画と範囲（0 ≤ 開始 < 終了 ≤ 動画の長さ）を設定してください'); return; }
     clipLoop = true;
     video.currentTime = start;
     try { await video.play(); status.textContent = `選択範囲 ${start.toFixed(1)}–${end.toFixed(1)} 秒を再生中`; }
     catch { clipLoop = false; showToast('この動画を再生できませんでした'); }
   });
   video.addEventListener('timeupdate', () => {
-    if (clipLoop && video.currentTime >= Number(endInput.value)) {
+    if (clipLoop && (!validRange() || video.currentTime >= Number(endInput.value))) {
       video.pause();
       clipLoop = false;
-      status.textContent = '選択範囲のプレビューが終了しました';
+      if (metadataReady) status.textContent = '選択範囲のプレビューが終了しました';
     }
   });
   document.querySelector('#downloadVtt').addEventListener('click', () => {
@@ -185,7 +237,7 @@ function bindVideo(showToast) {
     if (!text) { showToast('字幕テキストを入力してください'); return; }
     const start = Number(startInput.value);
     const end = Number(endInput.value);
-    if (end <= start) { showToast('終了位置は開始位置より後にしてください'); return; }
+    if (!validRange()) { showToast('有効な動画と範囲（0 ≤ 開始 < 終了 ≤ 動画の長さ）を設定してください'); return; }
     const stamp = (seconds) => {
       const whole = Math.floor(seconds);
       const hours = String(Math.floor(whole / 3600)).padStart(2, '0');
@@ -238,8 +290,12 @@ function bindPlayground(showToast) {
   updatePreview();
   document.querySelector('#runPlayground').addEventListener('click', () => { updatePreview(); showToast('sandbox内でプレビューを更新しました'); });
   document.querySelector('#savePlayground').addEventListener('click', () => {
-    localStorage.setItem(codeStorageKey, JSON.stringify({ html: editors.html.value, css: editors.css.value, js: editors.js.value }));
-    showToast('コードをこのブラウザーに保存しました');
+    try {
+      localStorage.setItem(codeStorageKey, JSON.stringify({ html: editors.html.value, css: editors.css.value, js: editors.js.value }));
+      showToast('コードをこのブラウザーに保存しました');
+    } catch {
+      showToast('コードを保存できませんでした。このブラウザーの保存容量・設定を確認してください');
+    }
   });
   document.querySelector('#copyPlayground').addEventListener('click', async () => {
     await copyText(`<!-- HTML -->\n${editors.html.value}\n\n/* CSS */\n${editors.css.value}\n\n// JavaScript\n${editors.js.value}`);
@@ -247,7 +303,7 @@ function bindPlayground(showToast) {
   });
   document.querySelector('#downloadPlayground').addEventListener('click', () => {
     const jsLiteral = JSON.stringify(editors.js.value).replace(/<\//g, '<\\/');
-    const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${editors.css.value}</style></head><body>${editors.html.value}<script>new Function(${jsLiteral})()<\/script></body></html>`;
+    const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; frame-src 'none'; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'"><style>${editors.css.value}</style></head><body>${editors.html.value}<script>new Function(${jsLiteral})()<\/script></body></html>`;
     downloadFile('sparkdesk-playground.html', html, 'text/html;charset=utf-8');
   });
 }

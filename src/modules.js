@@ -1,13 +1,16 @@
 const providers = [
-  ['Google AI Studio', 'LLM・マルチモーダル'],
-  ['NVIDIA NIM', '推論・モデルカタログ'],
-  ['Groq', '高速推論'],
-  ['Cerebras', '高速推論'],
-  ['OpenRouter', '複数モデルAPI'],
-  ['Mistral', 'LLM・開発者API'],
-  ['GitHub Models', 'モデル評価・API'],
-  ['Z.ai', 'LLM・開発者API'],
-  ['Cloudflare', 'Workers AI・エッジ'],
+  { name: 'Manus組み込みAI', category: 'プロジェクト内AI', known: '個別プロバイダーキー不要。プロジェクトクレジットを消費し、ネット接続が必要。', unknown: '金額・付与量・呼出し上限・データ保持条件・カード要否は未確認。', url: null },
+  { name: 'Cloudflare Workers AI', category: 'エッジ推論', known: 'Freeは10,000 Neurons/日（UTC 00:00更新）。Account IDとAPI Tokenが必要。', unknown: 'カード要否・SparkDesk互換性・モデル別条件は未確認。', url: 'https://developers.cloudflare.com/workers-ai/platform/pricing/' },
+  { name: 'Groq', category: '高速推論', known: 'APIキーが必要。Free制限はモデル別（例：一部で30 RPM/8K TPM）。', unknown: 'カード要否・日次上限など全モデル共通条件は未確認。', url: 'https://console.groq.com/docs/rate-limits' },
+  { name: 'Cerebras', category: '高速推論', known: '確認済み支払方法の追加後に$5の一回クレジット、30日で失効。', unknown: '支払方法がカード限定か、その他の条件は未確認。', url: 'https://www.cerebras.ai/pricing' },
+  { name: 'Google Gemini API', category: 'マルチモーダル', known: 'APIキーが必要。無料レート枠はモデル別。無料枠データは製品改善に利用されうる。', unknown: '無料利用時のカード要否・モデル共通上限は未確認。', url: 'https://aistudio.google.com/docs/pricing' },
+  { name: 'OpenRouter', category: '複数モデルAPI', known: ':freeモデルあり。累積購入$10未満は50回/日、以上は1,000回/日（UTC）。', unknown: 'カード要否・個別モデル条件は未確認。', url: 'https://openrouter.ai/docs/api_reference/limits' },
+  { name: 'NVIDIA NIM', category: '推論・モデルカタログ', known: '試作向け無料endpoint。多くのモデルは最大40 RPMだが個別値はモデル別。', unknown: 'カード要否・適格条件・データ保持は未確認。', url: 'https://build.nvidia.com/settings/api-keys' },
+  { name: 'Mistral API', category: '開発者API', known: 'API Free tierは確認できず、API利用には請求有効化とPAYGが必要。', unknown: 'カード要否・組織/モデル別の具体的上限は未確認。', url: 'https://docs.mistral.ai/inference/pricing' },
+  { name: 'Z.ai / GLM API', category: '開発者API', known: '料金表にFree表記モデルがあるが、一般無料クレジットとは限らない。', unknown: '標準APIの通常上限・カード要否・データ方針は未確認。', url: 'https://docs.z.ai/guides/overview/pricing' },
+  { name: 'Together AI', category: '複数モデルAPI', known: '無料トライアルなし、カード必須。初回入金額は公式資料間で$5対$15と不一致。', unknown: '無料モデル条件・共通上限は未確認。', url: 'https://docs.together.ai/docs/billing-credits' },
+  { name: 'Fireworks AI', category: '推論API', known: '恒常的な通常API Free tierは未確認。Fire Passは新規受付停止。', unknown: 'カード要否・無料枠の条件は未確認。', url: 'https://fireworks.ai/pricing' },
+  { name: 'GitHub Models', category: '終了済み', known: 'レポート記載では2026-07-30以降利用不可。新規統合に不適。', unknown: '終了済みのため現行API条件は該当なし。', url: 'https://docs.github.com/en/github-models' },
 ];
 
 const codeSamples = {
@@ -97,12 +100,12 @@ function renderResearch() {
 }
 
 function renderApiLab() {
-  return `${pageHeader('MODEL SCOUT · API DIRECTORY', '無料枠も、性能も。まず公式から。', 'API候補を一覧し、利用条件・上限・価格・モデル性能を一次情報で比較するためのリサーチボードです。')}
-    <div class="module-callout warning-callout"><span>!</span><p><strong>無料枠や料金の数値は未検証です。</strong> 条件は頻繁に変わります。以下は調査対象リストであり、無料利用・カード不要・特定のレート制限を保証しません。</p></div>
+  return `${pageHeader('MODEL SCOUT · API DIRECTORY', '無料枠も、性能も。まず公式から。', '2026-11-30基準の提供比較結果を表示。ライブ検証・外部再調査・SparkDesk実機接続は行っていません。')}
+    <div class="module-callout warning-callout"><span>!</span><p><strong>調査基準日：2026-11-30。</strong> 提供された構造化結果だけに基づく比較で、最新のライブ検証ではありません。無料・キー不要・オフライン・無制限は別の条件です。</p></div>
     <div class="api-toolbar panel-card"><div><span class="panel-kicker">COMPARE SETUP</span><strong>比較の観点を選ぶ</strong></div><div class="api-filter-row"><select id="apiFocus" aria-label="比較の優先軸"><option>無料枠・カード要否</option><option>レート制限・クォータ</option><option>価格と初回クレジット</option><option>モデル性能・コンテキスト</option><option>画像・動画・音声対応</option></select><button class="module-secondary" id="apiResearch">選択した項目を調査依頼へ →</button></div></div>
-    <div class="api-summary-row"><div><span class="panel-kicker">PROVIDER SHORTLIST</span><h2>調査候補 <span class="muted-count">${providers.length}</span></h2></div><span class="unverified-pill">未確認 · 公式照合前</span></div>
-    <div class="provider-grid">${providers.map(([name, category], index) => `<article class="provider-card"><div class="provider-top"><span class="provider-monogram p-${index}">${escapeHtml(name.slice(0, 1))}</span><button class="watch-provider" data-provider="${escapeHtml(name)}" aria-pressed="false">＋ 比較に追加</button></div><strong class="provider-name">${escapeHtml(name)}</strong><span class="provider-category">${escapeHtml(category)}</span><div class="provider-metrics"><span><small>無料枠</small><b>要確認</b></span><span><small>料金・上限</small><b>要確認</b></span></div><div class="provider-foot"><span class="unverified-dot"></span>公式ソース未照合</div></article>`).join('')}</div>
-    <div class="api-research-note"><span>↗</span><div><strong>比較レポートには確認日と公式URLを必ず残す</strong><p>公式料金ページ・APIドキュメント・利用規約を照合し、Free Tier / 初回クレジット / カード要否を別々に記録します。</p></div></div>`;
+    <div class="api-summary-row"><div><span class="panel-kicker">PROVIDER SHORTLIST</span><h2>調査候補 <span class="muted-count">${providers.length}</span></h2></div><span class="unverified-pill">未接続 · 2026-11-30基準</span></div>
+    <div class="provider-grid">${providers.map(({name,category,known,unknown,url},index)=>`<article class="provider-card"><div class="provider-top"><span class="provider-monogram p-${index%9}">${escapeHtml(name.slice(0,1))}</span><button class="watch-provider" data-provider="${escapeHtml(name)}" aria-pressed="false">＋ 比較に追加</button></div><strong class="provider-name">${escapeHtml(name)}</strong><span class="provider-category">${escapeHtml(category)} · 調査基準日 2026-11-30</span><p class="provider-fact"><strong>既知条件</strong>${escapeHtml(known)}</p><p class="provider-unknown"><strong>未確認</strong>${escapeHtml(unknown)}</p>${url ? `<a class="provider-source" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">公式資料 ↗</a>` : '<span class="provider-source provider-source-unavailable">公開公式資料リンク未確認 · 環境仕様に基づく</span>'}<div class="provider-foot"><span class="unverified-dot"></span>SparkDesk未接続</div></article>`).join('')}</div>
+    <div class="api-research-note"><span>↗</span><div><strong>比較レポートには確認日と公式URLを必ず残す</strong><p>この表示は提供済み比較結果の要約です。公式ページをこの画面で再照合したものではありません。</p></div></div>`;
 }
 
 function renderDevStudio() {
@@ -128,17 +131,38 @@ function renderIntegrations() {
     <div class="module-callout"><span>i</span><p><strong>Google Workspaceは未接続です。</strong> アカウント認証や書き込みは行いません。以下は接続状態と出力形式を整理する画面です。</p></div>
     <div class="integration-grid"><article class="integration-card panel-card"><div class="integration-head"><span class="google-g">G</span><span class="integration-state">未接続</span></div><span class="panel-kicker">GOOGLE WORKSPACE</span><h2>Google Docs / Sheets</h2><p>調査レポート、比較表、企画リスト、収集データを連携しやすい形式に整えます。</p><div class="integration-product"><span class="product-icon docs-icon">▤</span><span><strong>Google Docs</strong><small>要約・出典・次のアクション</small></span><span class="not-connected">未接続</span></div><div class="integration-product"><span class="product-icon sheets-icon">▦</span><span><strong>Google Sheets</strong><small>API比較・トレンド・収集データ</small></span><span class="not-connected">未接続</span></div><button class="module-secondary full-width" id="workspaceConnect">接続状態を確認</button></article>
       <article class="integration-card panel-card"><span class="panel-kicker">EXPORT FORMAT</span><h2>ファイルに書き出す</h2><p>資料作成や後続のワークフローに使えるテンプレートをダウンロードできます。</p><button class="export-format" data-export="markdown"><span class="file-badge md-badge">MD</span><span><strong>調査レポート</strong><small>結論・詳細・次の手・参照先</small></span><span>↓</span></button><button class="export-format" data-export="csv"><span class="file-badge csv-badge">CSV</span><span><strong>API比較シート</strong><small>料金・上限・モデル・確認日</small></span><span>↓</span></button><button class="export-format" data-export="json"><span class="file-badge json-badge">JSON</span><span><strong>エージェント依頼</strong><small>タスク・ソース・安全条件</small></span><span>↓</span></button></article></div>
+    <section class="canva-info-card panel-card" aria-labelledby="canvaSitesTitle"><div class="canva-info-main"><span class="panel-kicker">CANVA WEBSITES · 2026-12-01確認</span><h2 id="canvaSitesTitle">CanvaでWebサイトを作成・公開できます</h2><p>コード不要でサイトをデザインし、Canva上で公開・管理できます。SparkDeskとの接続や、ここからのCanva公開は行っていません。</p><div class="canva-facts"><p><strong>Free</strong><span>無料の my.canva.site ドメインで最大5サイト。公開ページにはCanvaフッターが付き、1ページ最大10セクション。</span></p><p><strong>独自ドメイン</strong><span>Pro・Teams・Business・Educationなど対象プランが必要。Educationでは教師の公開承認が必要な場合があります。</span></p><p><strong>用途の違い</strong><span>Canvaはサイトのデザイン・公開向け。SparkDeskのサーバーAPI、DB、認証、会議機能の代わりではありません。</span></p></div><nav class="canva-source-links" aria-label="Canva公式資料"><a href="https://www.canva.com/help/canva-websites/" target="_blank" rel="noopener noreferrer">Webサイト作成ガイド ↗</a><a href="https://www.canva.com/help/publishing-websites-for-free/" target="_blank" rel="noopener noreferrer">Free公開条件 ↗</a><a href="https://www.canva.com/help/publishing-websites-own-domains/" target="_blank" rel="noopener noreferrer">独自ドメイン ↗</a></nav></div><aside class="canva-limit-note"><strong>公開は別操作です</strong><p>この案内はCanvaの操作・アカウント接続・公開を実行するものではありません。公開前に利用中のアカウントで条件を再確認してください。</p></aside></section>
     <div class="output-standard panel-card"><div><span class="panel-kicker">DELIVERY STANDARD</span><h2>納品の品質基準</h2></div><div class="standard-grid"><span><i>01</i><strong>結論・要約</strong><small>核心を先に伝える</small></span><span><i>02</i><strong>データ・コード</strong><small>表や再利用できる形に</small></span><span><i>03</i><strong>考察・次の一手</strong><small>具体的な行動へつなぐ</small></span><span><i>04</i><strong>参照ソース</strong><small>正確なURLと確認日</small></span></div></div>
     <div class="external-approval"><span>◈</span><p><strong>外部操作の確認</strong> SNS投稿・メール送信・ログイン・登録・課金などの操作は、実際に実行する前に内容を確認します。</p></div>`;
 }
 
-function renderLibrary() {
-  return `${pageHeader('MY LIBRARY · SAVED WORK', '大切なアウトプットを、ここに。', '保存・共有機能の接続前です。デモのライブラリ画面です。')}
-    <div class="module-callout"><span>i</span><p>このプロトタイプではチャット履歴や生成ファイルはサーバーに保存されません。ワークフロー設定のみ、利用中のブラウザに保存できます。</p></div>
-    <div class="empty-library panel-card"><span class="empty-library-icon">▤</span><h2>ライブラリはまだ空です</h2><p>成果物の保存先を接続すると、レポートやコードをここで整理できます。</p><button class="module-secondary" data-open-module="integrations">出力と連携の設定を見る →</button></div>`;
+function formatLibraryDate(value) {
+  if (value === null || value === undefined || value === '') return '保存日時不明';
+  let date;
+  if (typeof value === 'number' && Number.isFinite(value)) date = new Date(value);
+  else {
+    const text = String(value).trim();
+    if (/^\d{10,13}$/.test(text)) {
+      const numeric = Number(text);
+      date = new Date(text.length === 10 ? numeric * 1000 : numeric);
+    } else date = new Date(text);
+  }
+  return Number.isNaN(date.getTime()) ? '保存日時不明' : date.toLocaleString('ja-JP');
 }
 
-export function renderModule(section) {
+function renderLibrary(libraryItems = []) {
+  const items = Array.isArray(libraryItems) ? libraryItems : [];
+  const body = items.length ? `<div class="library-grid">${items.map((item,index)=>{
+    const name = String(item?.name || `成果物 ${index+1}`);
+    const chatTitle = String(item?.chatTitle || '会話タイトルなし');
+    const date = formatLibraryDate(item?.createdAt);
+    return `<article class="library-item panel-card"><span class="library-item-type">${escapeHtml(item?.type || item?.mime || '成果物')}</span><h2>${escapeHtml(name)}</h2><p>会話：${escapeHtml(chatTitle)}</p><time>${escapeHtml(date)}</time><button type="button" class="module-secondary" data-library-download="${index}">↓ ダウンロード</button></article>`;
+  }).join('')}</div>` : `<div class="empty-library panel-card"><span class="empty-library-icon">▤</span><h2>保存された成果物はありません</h2><p>チャットで保存された成果物がここに表示されます。</p></div>`;
+  return `${pageHeader('MY LIBRARY · SAVED WORK', 'このブラウザーの成果物。', 'sparkdesk.chats.v2 に保存された成果物だけを表示します。')}
+    <div class="module-callout"><span>i</span><p>成果物はこのブラウザー内の既存チャット保存データです。サーバー保存・別端末同期・共有は行いません。</p></div>${body}`;
+}
+
+export function renderModule(section, context = {}) {
   if (section === 'agents') return renderAgentDirectory();
   if (section === 'skills') return renderSkillsDirectory();
   if (section === 'plugins') return renderPluginDirectory();
@@ -147,7 +171,7 @@ export function renderModule(section) {
   if (section === 'dev') return renderDevStudio();
   if (section === 'automation') return renderAutomation();
   if (section === 'integrations') return renderIntegrations();
-  return renderLibrary();
+  return renderLibrary(context.libraryItems || []);
 }
 
 function downloadFile(filename, content, type) {
@@ -178,8 +202,18 @@ async function copyText(text, toast) {
   toast('クリップボードにコピーしました');
 }
 
-export function bindModuleEvents(section, { usePrompt, showToast }) {
+export function bindModuleEvents(section, context = {}) {
+  const { usePrompt, showToast } = context;
   if (['agents','skills','plugins'].includes(section)) bindDirectory(section, { usePrompt });
+  if (section === 'library') {
+    document.querySelectorAll('[data-library-download]').forEach((button) => button.addEventListener('click', () => {
+      const item = (Array.isArray(context.libraryItems) ? context.libraryItems : [])[Number(button.dataset.libraryDownload)];
+      if (!item) { showToast('成果物が見つかりません'); return; }
+      const safeName = String(item.name || 'sparkdesk-output').replace(/[\\/:*?\"<>|\u0000-\u001f]/g, '_').slice(0, 120) || 'sparkdesk-output';
+      downloadFile(safeName, String(item.content ?? ''), String(item.mime || 'text/plain;charset=utf-8'));
+      showToast(`${safeName}をダウンロードしました`);
+    }));
+  }
   document.querySelectorAll('[data-open-module]').forEach((button) => button.addEventListener('click', () => usePrompt.openModule(button.dataset.openModule)));
 
   if (section === 'research') {
@@ -199,22 +233,34 @@ export function bindModuleEvents(section, { usePrompt, showToast }) {
   }
 
   if (section === 'api') {
-    document.querySelectorAll('.watch-provider').forEach((button) => button.addEventListener('click', () => {
-      const providersInList = JSON.parse(localStorage.getItem('sparkdesk.api-watch') || '[]');
+    const watchKey = 'sparkdesk.api-watch';
+    const readWatchList = () => {
+      try {
+        const value = JSON.parse(localStorage.getItem(watchKey) || '[]');
+        return Array.isArray(value) ? value.filter((item) => typeof item === 'string' && providers.some((provider) => provider.name === item)) : [];
+      } catch { return null; }
+    };
+    const buttons = [...document.querySelectorAll('.watch-provider')];
+    buttons.forEach((button) => button.addEventListener('click', () => {
+      const providersInList = readWatchList();
+      if (providersInList === null) { showToast('比較リストを読み込めません。ブラウザーの保存設定を確認してください'); return; }
       const provider = button.dataset.provider;
       const next = providersInList.includes(provider) ? providersInList.filter((item) => item !== provider) : [...providersInList, provider];
-      localStorage.setItem('sparkdesk.api-watch', JSON.stringify(next));
+      try { localStorage.setItem(watchKey, JSON.stringify(next)); }
+      catch { showToast('比較リストを保存できません。ブラウザーの保存設定を確認してください'); return; }
       const added = next.includes(provider);
       button.setAttribute('aria-pressed', String(added));
       button.textContent = added ? '✓ 比較に追加' : '＋ 比較に追加';
       showToast(added ? `${provider}を比較リストに追加しました` : `${provider}を比較リストから外しました`);
     }));
-    const saved = JSON.parse(localStorage.getItem('sparkdesk.api-watch') || '[]');
+    const saved = readWatchList();
+    if (saved === null) showToast('比較リストを読み込めません。ブラウザーの保存設定を確認してください');
     document.querySelectorAll('.watch-provider').forEach((button) => {
-      if (saved.includes(button.dataset.provider)) { button.setAttribute('aria-pressed', 'true'); button.textContent = '✓ 比較に追加'; }
+      if (saved?.includes(button.dataset.provider)) { button.setAttribute('aria-pressed', 'true'); button.textContent = '✓ 比較に追加'; }
     });
     document.querySelector('#apiResearch').addEventListener('click', () => {
-      const selected = JSON.parse(localStorage.getItem('sparkdesk.api-watch') || '[]');
+      const selected = readWatchList();
+      if (selected === null) { showToast('比較リストを読み込めません。ブラウザーの保存設定を確認してください'); return; }
       if (!selected.length) { showToast('比較したいAPIを1つ以上追加してください'); return; }
       const focus = document.querySelector('#apiFocus').value;
       usePrompt.submit(`無料API候補の比較調査を作成してください。対象: ${selected.join('、')}。優先観点: ${focus}。公式ドキュメント・料金ページ・利用規約を確認し、確認日と正確なURLを記載してください。無料枠、カード要否、上限、料金、モデル性能は確認できたものだけ記載し、確認できない項目は「未確認」としてください。`, 'search');

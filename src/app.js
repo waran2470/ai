@@ -69,6 +69,9 @@ let puterLoadPromise = null;
 let puterConnected = false;
 let puterConnectionGeneration = 0;
 let modelCatalog = [];
+let manusConnected = false;
+let manusConnectionGeneration = 0;
+let manusModelCatalog = [];
 let catalogCategory = 'all';
 let pendingAgentSelection = new Set();
 let toastQueue = [];
@@ -238,12 +241,14 @@ function setActiveSection(section) {
   if (isHome) { previewPanel.classList.toggle('hidden', !hasConversation); return; }
   previewPanel.classList.add('hidden');
   const advanced = ['browser', 'meeting', 'video', 'playground'].includes(section);
-  moduleView.innerHTML = advanced ? renderAdvancedModule(section) : renderModule(section);
+  const libraryItems = section === 'library' ? collectLibraryItems() : [];
+  moduleView.innerHTML = advanced ? renderAdvancedModule(section) : renderModule(section, { libraryItems });
   if (advanced) {
     bindAdvancedEvents(section, { showToast });
   } else {
     bindModuleEvents(section, {
       showToast,
+      libraryItems,
       usePrompt: {
         submit: (text, mode = 'multi') => { setMode(mode); setActiveSection('home'); input.value = text; submitPrompt(); },
         fill: (text, mode = 'multi') => { setMode(mode); setActiveSection('home'); input.value = text; input.focus(); input.setSelectionRange(input.value.length, input.value.length); },
@@ -383,6 +388,7 @@ function populateModelSelect() {
   if (items.some((item) => item.id === previous)) select.value = previous;
   renderTeamRoster();
   renderCatalogCards();
+  updatePrivacyNotice();
 }
 
 function loadPuterSdk() {
@@ -445,11 +451,118 @@ async function connectPuter() {
 }
 
 function updatePrivacyNotice() {
+  const selector = $('#chatProviderSelect');
   const notice = $('#privacyNotice');
-  if (!notice) return;
-  notice.textContent = puterConnected
-    ? '履歴はこのブラウザー内に保存 · 送信時はPuterと選択モデルが処理'
-    : '会話履歴はこのブラウザー内に保存 · 外部AI送信は未接続';
+  const hint = $('#chatProviderHint');
+  const provider = selector?.value || 'demo';
+  const puterOption = selector?.querySelector('option[value="puter"]');
+  const manusOption = selector?.querySelector('option[value="manus"]');
+  if (puterOption) puterOption.textContent = `Puter.js · ${puterConnected ? '接続済' : '未接続'}`;
+  if (manusOption) manusOption.textContent = `Manus AI · ${manusConnected ? '接続済' : '未接続'}`;
+
+  const selectedPuterModel = getSelectedModel();
+  const selectedManusModel = getSelectedManusModel();
+  let hintText = 'デモ応答です。外部AIへは送信しません。';
+  let privacyText = '会話履歴はこのブラウザー内に保存 · 外部AIへはまだ送信していません';
+  if (provider === 'puter') {
+    hintText = !puterConnected
+      ? 'Puter未接続です。AI設定で同意して接続するまで送信されません。'
+      : !$('#puterConsent')?.checked
+        ? 'Puterへの送信には、AI設定で送信内容と利用者アカウント条件への同意が必要です。'
+        : selectedPuterModel
+          ? `Puterの「${selectedPuterModel.name || selectedPuterModel.id}」へ送信します。利用者アカウントの枠・条件が適用されます。`
+          : 'Puterは接続済みです。AI設定でチャットモデルを選んでください。';
+    privacyText = puterConnected
+      ? '履歴はこのブラウザー内に保存 · 選択時はPuterとモデルへ送信'
+      : 'Puter未接続 · この送信先を選ぶと送信は保留されます';
+  } else if (provider === 'manus') {
+    hintText = !manusConnected
+      ? 'Manus未接続です。AI設定で同意してモデル一覧を取得するまで送信されません。'
+      : !$('#manusConsent')?.checked
+        ? 'Manusへの送信には、AI設定で会話送信とプロジェクトクレジット利用への同意が必要です。'
+        : selectedManusModel
+          ? `Manusの「${selectedManusModel.name || selectedManusModel.id}」へ会話を送信し、Manusプロジェクトのクレジットを消費します。`
+          : 'Manusは接続済みです。AI設定から実行時モデルを選んでください。';
+    privacyText = manusConnected
+      ? selectedManusModel
+        ? `Manus AI · ${selectedManusModel.name || selectedManusModel.id} · 会話送信時にプロジェクトクレジットを使用`
+        : 'Manus AI接続済 · 送信前にモデル選択が必要'
+      : 'Manus未接続 · この送信先を選ぶと送信は保留されます';
+  }
+  if (notice) notice.textContent = privacyText;
+  if (hint) hint.textContent = hintText;
+}
+
+function getSelectedManusModel() {
+  return manusModelCatalog.find((model) => model.id === $('#manusModelSelect').value) || null;
+}
+
+function populateManusModelSelect() {
+  const select = $('#manusModelSelect');
+  const previous = select.value;
+  select.replaceChildren(new Option('モデルを選択してください', ''));
+  manusModelCatalog.forEach((model) => {
+    select.append(new Option(`${model.name || model.id} · ${model.provider || 'provider未表示'}`, model.id));
+  });
+  select.disabled = !manusConnected || !manusModelCatalog.length;
+  if (manusModelCatalog.some((model) => model.id === previous)) select.value = previous;
+  else select.value = '';
+  updatePrivacyNotice();
+}
+
+async function connectManus() {
+  if (!$('#manusConsent').checked) { showToast('Manusへのモデル一覧取得と会話送信の説明を確認して同意してください'); return; }
+  const button = $('#connectManus');
+  const attemptId = ++manusConnectionGeneration;
+  button.disabled = true;
+  button.textContent = 'Manusモデル一覧を取得しています…';
+  manusConnected = false;
+  manusModelCatalog = [];
+  populateManusModelSelect();
+  $('#manusConnectionState').textContent = '同意を確認済み · 実行時モデル一覧をサーバーから取得しています';
+  try {
+    const response = await fetch('/api/models', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    const payload = await response.json().catch(() => null);
+    if (attemptId !== manusConnectionGeneration) return;
+    if (!response.ok || payload?.error) {
+      throw new Error(payload?.error?.message || `モデル一覧の取得に失敗しました (HTTP ${response.status})`);
+    }
+    const models = Array.isArray(payload?.models)
+      ? payload.models.filter((model) => typeof model?.id === 'string' && model.id.length > 0)
+      : [];
+    if (!models.length) throw new Error('利用可能なManusモデルが返りませんでした');
+    manusModelCatalog = models;
+    manusConnected = true;
+    populateManusModelSelect();
+    $('#manusConnectionState').textContent = `${models.length}モデルを取得済み · 送信先とチャットモデルは別途選択`;
+    showToast(`Manusモデル一覧を取得しました（${models.length}件）。Composerの送信先もManusに選んでください`);
+  } catch (error) {
+    if (attemptId !== manusConnectionGeneration) return;
+    manusConnected = false;
+    manusModelCatalog = [];
+    populateManusModelSelect();
+    $('#manusConnectionState').textContent = `接続できませんでした · ${String(error.message || 'ネットワークまたはサーバー設定を確認してください').slice(0, 160)}`;
+    showToast('Manusモデル一覧を取得できませんでした。送信先は自動で切り替わりません');
+  } finally {
+    if (attemptId === manusConnectionGeneration) {
+      button.disabled = false;
+      button.textContent = '同意してManusモデル一覧を取得';
+    }
+  }
+}
+
+function disconnectManus() {
+  const wasConnecting = $('#connectManus').disabled;
+  manusConnectionGeneration += 1;
+  $('#connectManus').disabled = false;
+  $('#connectManus').textContent = '同意してManusモデル一覧を取得';
+  manusConnected = false;
+  manusModelCatalog = [];
+  populateManusModelSelect();
+  $('#manusConnectionState').textContent = wasConnecting
+    ? 'アプリからのモデル取得を中止 · 実行中のチャット依頼は中止されません'
+    : 'Manusへの新しい送信を停止 · 実行中のチャット依頼は中止されません';
+  showToast(wasConnecting ? 'アプリ側のモデル一覧取得を中止しました' : 'Manusへの新しい送信を停止しました');
 }
 
 function getSelectedModel() {
@@ -501,6 +614,35 @@ async function callPuter(prompt, model, agent, file) {
   message.content.textContent = text;
   addAnswerActions(message.article, text);
   return { text, label: `${model.name || model.id} · Puter`, icon: '✦' };
+}
+
+async function callManus(prompt, model, agent, file) {
+  if (!manusConnected || !model) throw new Error('Manus未接続またはモデル未選択です。依頼文は保持されています');
+  if (!$('#manusConsent').checked) throw new Error('Manusへの会話送信には、AI設定での同意が必要です');
+  if (file?.type?.startsWith('image/')) throw new Error('Manusのチャット中継はテキスト専用です。画像は送信していません。画像を外すかPuterを明示的に選んでください');
+  const textAttachment = file ? await readTextAttachment(file) : '';
+  const finalPrompt = buildPrompt(prompt, agent, textAttachment);
+  if (finalPrompt.length > 12000) {
+    throw new Error(`Manusの1メッセージ上限12,000文字を超えています（${finalPrompt.length.toLocaleString('ja-JP')}文字）。内容を短くして再試行してください。入力と添付は保持されています`);
+  }
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    body: JSON.stringify({ model: model.id, messages: [{ role: 'user', content: finalPrompt }] }),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload?.error) {
+    throw new Error(payload?.error?.message || `Manus AIへの送信に失敗しました (HTTP ${response.status})`);
+  }
+  if (typeof payload?.text !== 'string' || !payload.text.trim()) {
+    throw new Error('Manusモデルからテキスト応答がありませんでした。依頼文を保持しています');
+  }
+  const text = payload.text.trim();
+  const label = `${model.name || model.id} · Manus AI`;
+  const message = createMessage('assistant', text, { label, icon: 'M' });
+  addAnswerActions(message.article, text);
+  return { text, label, icon: 'M' };
 }
 
 function demoResponse(prompt) {
@@ -597,6 +739,25 @@ function renderFiles(files = []) {
   if (!files.length) { const empty = document.createElement('p'); empty.className = 'workspace-empty'; empty.textContent = 'このチャットに保存された成果物はありません'; container.append(empty); }
 }
 
+function collectLibraryItems() {
+  const items = [];
+  chats.forEach((chat) => {
+    (Array.isArray(chat.files) ? chat.files : []).forEach((file) => {
+      if (!file || typeof file.content !== 'string') return;
+      items.push({
+        chatId: String(chat.id || ''),
+        chatTitle: String(chat.title || 'チャット').slice(0, 80),
+        name: String(file.name || '名称未設定'),
+        type: String(file.type || 'TXT'),
+        mime: String(file.mime || 'text/plain;charset=utf-8'),
+        content: file.content,
+        createdAt: file.createdAt || chat.updatedAt || null,
+      });
+    });
+  });
+  return items.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+}
+
 function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
   const url = URL.createObjectURL(new Blob([content], { type: mime }));
   const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -633,16 +794,32 @@ function makeDocument(prompt, answer) {
 async function submitPrompt() {
   const prompt = input.value.trim();
   if (!prompt || sendButton.disabled) { if (!prompt) input.focus(); return; }
-  if (!activeChat()) createChat();
-  const chat = activeChat();
   const file = pendingFile;
+  const activeProvider = $('#chatProviderSelect').value;
   const isGroup = chatMode === 'all' || /(^|\s)@all\b/i.test(prompt);
   const mentionedAgent = isGroup ? null : getTeamMembers().find((member) => prompt.toLocaleLowerCase().includes(`@${member.name.toLocaleLowerCase()}`));
   const requestedAgent = mentionedAgent || (chatMode !== 'auto' && chatMode !== 'all' ? agentById(chatMode) : null);
-  const selectedModel = mentionedAgent?.category === 'models' ? (findModelForProvider(mentionedAgent.id) || getSelectedModel()) : getSelectedModel();
-  const externalEnabled = Boolean(puterConnected && window.puter?.ai?.chat && selectedModel);
+  const selectedModel = activeProvider === 'puter'
+    ? (mentionedAgent?.category === 'models' ? (findModelForProvider(mentionedAgent.id) || getSelectedModel()) : getSelectedModel())
+    : activeProvider === 'manus' ? getSelectedManusModel() : null;
+  const externalEnabled = activeProvider === 'puter'
+    ? Boolean(puterConnected && window.puter?.ai?.chat && selectedModel)
+    : activeProvider === 'manus' ? Boolean(manusConnected && selectedModel) : false;
+  if (activeProvider === 'puter') {
+    if (!$('#puterConsent').checked) { showToast('Puterへの送信には、AI設定で送信内容と利用者アカウント条件への同意が必要です'); return; }
+    if (!puterConnected || !window.puter?.ai?.chat) { showToast('Puter未接続です。AI設定から接続してください。送信先は切り替わりません'); return; }
+    if (!selectedModel) { showToast('Puterモデルを選んでください。依頼文は送信されていません'); return; }
+  }
+  if (activeProvider === 'manus') {
+    if (isGroup) { showToast('@allはManusで複数AIとして実行できません。Puterを明示選択するか、@allを外してください'); return; }
+    if (!$('#manusConsent').checked) { showToast('Manusへの送信には、AI設定で会話送信とプロジェクトクレジット利用への同意が必要です'); return; }
+    if (!manusConnected || !selectedModel) { showToast('Manus未接続またはモデル未選択です。AI設定を確認してください。依頼文は保持されています'); return; }
+    if (file?.type?.startsWith('image/')) { showToast('Manusのチャット中継は画像未対応です。画像は送信されていません。添付を外すかPuterを明示選択してください'); return; }
+  }
+  if (!activeChat()) createChat();
+  const chat = activeChat();
   let groupModels = [];
-  if (externalEnabled && isGroup) {
+  if (activeProvider === 'puter' && externalEnabled && isGroup) {
     groupModels = getTeamMembers().filter((member) => member.category === 'models').map((member) => findModelForProvider(member.id)).filter(Boolean).slice(0, 3);
     if (!groupModels.length) groupModels = [selectedModel];
     const confirmed = window.confirm(`この依頼を最大${groupModels.length + 1}回、選択モデルへ送信して統合します。内容はPuter経由で処理され、使用量・費用が利用者のアカウントに反映されます。続けますか？`);
@@ -653,6 +830,7 @@ async function submitPrompt() {
     return { id: member?.id || null, name: member?.name || '', role: member?.role || '', systemPrompt: member?.systemPrompt || '', modelId: model.id };
   });
   const requestConfigKey = JSON.stringify({
+    provider: activeProvider,
     mode: currentMode,
     tools: [...selectedTools].sort(),
     selectedModelId: selectedModel?.id || null,
@@ -672,6 +850,7 @@ async function submitPrompt() {
     && previousUser.text === userText
     && Boolean(previousUser.isGroupRequest) === isGroup
     && previousUser.externalRequest === externalEnabled
+    && previousUser.activeProvider === activeProvider
     && previousUser.requestConfigKey === requestConfigKey
     && (previousUser.attachmentKey || '') === attachmentKey
     && (!isGroup || sameGroupModels);
@@ -686,7 +865,7 @@ async function submitPrompt() {
   } else {
     requestMessageIndex = chat.messages.length;
     groupRequestId = isGroup ? newId() : null;
-    chat.messages.push({ role: 'user', text: userText, isGroupRequest: isGroup, groupRequestId, groupModelIds: requestedGroupModelIds, externalRequest: externalEnabled, requestConfigKey, attachmentKey });
+    chat.messages.push({ role: 'user', text: userText, isGroupRequest: isGroup, groupRequestId, groupModelIds: requestedGroupModelIds, externalRequest: externalEnabled, activeProvider, requestConfigKey, attachmentKey });
     if (chat.messages.length === 1) {
       chat.title = prompt.slice(0, 34) || '新しいチャット';
       $('#chatTitle').textContent = chat.title;
@@ -707,9 +886,9 @@ async function submitPrompt() {
   previewPanel.classList.remove('hidden'); setWorkspaceTab('todo'); updateTodo(false);
   sendButton.disabled = true;
   const thinking = document.createElement('div'); thinking.className = 'thinking-row'; thinking.setAttribute('role', 'status');
-  thinking.textContent = externalEnabled ? '選択したAIへ送信しています…' : 'デモ応答を準備しています…'; conversation.append(thinking);
+  thinking.textContent = externalEnabled ? `${activeProvider === 'manus' ? 'Manus AI' : 'Puter'}へ送信しています…` : 'デモ応答を準備しています…'; conversation.append(thinking);
   try {
-    if (externalEnabled && isGroup) {
+    if (activeProvider === 'puter' && externalEnabled && isGroup) {
       for (const model of groupModels) {
         if (completedGroupModelIds.has(model.id)) continue;
         const matchingAgent = getTeamMembers().find((member) => member.category === 'models' && findModelForProvider(member.id)?.id === model.id);
@@ -722,8 +901,10 @@ async function submitPrompt() {
       const synthesisPrompt = `次の複数回答を統合してください。共通点、意見の違い、確認が必要な事実を短く分け、裏付けのない断定や出典URLの捏造をしないでください。\n\n${results.map((result, index) => `【回答${index + 1}】\n${result.text}`).join('\n\n')}`;
       const summary = await callPuter(synthesisPrompt, selectedModel, null, null);
       results.push(summary);
-    } else if (externalEnabled) {
+    } else if (activeProvider === 'puter' && externalEnabled) {
       results.push(await callPuter(prompt, selectedModel, requestedAgent || null, file));
+    } else if (activeProvider === 'manus' && externalEnabled) {
+      results.push(await callManus(prompt, selectedModel, requestedAgent || null, file));
     } else {
       const demo = demoResponse(prompt);
       createMessage('assistant', demo, { label: 'SparkDesk · デモ応答' });
@@ -738,7 +919,7 @@ async function submitPrompt() {
       thinking.remove(); addActivityLog('応答を追加しました'); updateTodo(true);
       makeDocument(prompt, finalText);
       if (file) saveChatFile(chat, file.name, file.type.startsWith('text/') ? await file.text() : `画像添付: ${file.name}（画像本体はブラウザーに保存していません）`, file.type.startsWith('image/') ? 'IMG' : 'TXT', file.type || 'text/plain;charset=utf-8');
-      showToast(externalEnabled ? 'AI応答を受信しました。内容を確認してください' : 'デモ応答を表示しました。実AIは未接続です');
+      showToast(externalEnabled ? `${activeProvider === 'manus' ? 'Manus AI' : 'Puter'}の応答を受信しました。内容を確認してください` : 'デモ応答を表示しました。実AIへは送信していません');
     } catch (postProcessError) {
       thinking.remove();
       showToast(`AI応答は履歴に保存されましたが、プレビューまたはファイル保存に失敗しました: ${postProcessError.message || '保存先を確認してください'}`);
@@ -751,7 +932,8 @@ async function submitPrompt() {
     input.style.height = 'auto';
     if (file) setPendingAttachment(file);
     const retryNote = isGroup ? '\n完了済みモデルの回答は履歴に保持し、再送時は未完了モデルだけを実行します。' : '';
-    const message = `AI応答に失敗しました: ${error.message || '接続状態・利用枠・モデルを確認してください'}\n利用者のアカウント枠やネットワーク、モデル提供状況が原因の可能性があります。自動で別サービスへ転送していません。${retryNote}`;
+    const providerName = activeProvider === 'manus' ? 'Manus AI' : activeProvider === 'puter' ? 'Puter' : 'デモ応答';
+    const message = `${providerName}の応答に失敗しました: ${error.message || '接続状態・利用枠・モデルを確認してください'}\n利用枠やネットワーク、モデル提供状況が原因の可能性があります。別サービスへ自動転送していません。${retryNote}`;
     createMessage('assistant', message, { label: '接続エラー' });
     chat.messages.push({ role: 'assistant', text: message, label: '接続エラー' });
     chat.updatedAt = Date.now(); persistChats(); updateTodo(true); showToast('AI接続に失敗しました。エラー内容を確認してください');
@@ -853,6 +1035,13 @@ $('#createCustomAgent').addEventListener('click', () => {
 });
 $('#apiSettingsButton').addEventListener('click', () => $('#apiDialog').showModal());
 $('#connectPuter').addEventListener('click', connectPuter);
+$('#connectManus').addEventListener('click', connectManus);
+$('#disconnectManus').addEventListener('click', disconnectManus);
+$('#chatProviderSelect').addEventListener('change', updatePrivacyNotice);
+$('#modelSelect').addEventListener('change', updatePrivacyNotice);
+$('#manusModelSelect').addEventListener('change', updatePrivacyNotice);
+$('#puterConsent').addEventListener('change', updatePrivacyNotice);
+$('#manusConsent').addEventListener('change', updatePrivacyNotice);
 $('#modelSearch').addEventListener('input', populateModelSelect);
 $('#disconnectPuter').textContent = 'アプリからの送信を停止';
 $('#disconnectPuter').previousElementSibling.textContent = '新しい送信を停止します。進行中の依頼とPuterログアウトは中止しません。';
@@ -948,6 +1137,7 @@ document.addEventListener('keydown', (event) => {
 let savedTheme = false;
 try { savedTheme = localStorage.getItem('sparkdesk.theme') === 'dark'; } catch { /* optional preference */ }
 setTheme(savedTheme);
+updatePrivacyNotice();
 renderCategories(); renderTeamRoster(); renderHistory();
 if (activeChatId) renderChat(activeChat());
 else renderChat(null);
