@@ -10,6 +10,15 @@ function header(eyebrow, title, description, badge = 'ローカル機能') {
   return `<div class="module-page-header"><div><span class="module-overline">${eyebrow}</span><h1>${title}</h1><p>${description}</p></div><span class="module-status"><i></i>${badge}</span></div>`;
 }
 
+function renderCreatorStudio() {
+  return `${header('CREATOR STUDIO · V0', '配信から、次の投稿まで。', '配信企画、見どころメモ、クリップ用の文章をひとつの作業台で準備します。', 'ローカル作業')}
+    <div class="module-callout warning-callout"><span>!</span><p><strong>このv0は配信サイトへ接続せず、動画をAIへアップロードしません。</strong> 配信VODの解析・自動クリップ・AI動画生成には、対応するサービス連携と利用者の同意が必要です。見どころを手動で記録し、既存AIチャットへテキストの依頼を渡せます。</p></div>
+    <section class="creator-intro panel-card"><div><span class="panel-kicker">STREAM → SHORTS → STORY</span><h2>配信を、再利用できるコンテンツへ。</h2><p>配信タイトルやゲーム名、見どころを整理して、次の企画やクリップ作業につなげます。</p></div><div class="creator-step-row"><span>01 配信を整理</span><i>→</i><span>02 見どころを記録</span><i>→</i><span>03 投稿案を作る</span></div></section>
+    <div class="creator-grid"><section class="creator-card panel-card"><span class="panel-kicker">STREAM BRIEF</span><h2>配信企画・振り返り</h2><label class="field-label" for="creatorTopic">配信テーマ</label><input id="creatorTopic" maxlength="140" placeholder="例：新作ゲーム初見、参加型イベント"><label class="field-label" for="creatorPlatform">配信プラットフォーム</label><select id="creatorPlatform"><option>Twitch</option><option>YouTube Live</option><option>その他</option></select><label class="field-label" for="creatorGoal">今回の目標</label><select id="creatorGoal"><option>視聴者との交流を増やす</option><option>新しい視聴者に見つけてもらう</option><option>クリップ・Shortsを作る</option><option>配信を安定させる</option></select><button class="module-primary" id="creatorPlanPrompt" type="button">AIに企画を相談 →</button></section>
+    <section class="creator-card panel-card"><span class="panel-kicker">HIGHLIGHT LOG · LOCAL</span><h2>見どころを記録</h2><p class="creator-note">記録はこのブラウザーだけに保存。配信の自動取得・映像解析はしません。</p><div class="creator-highlight-row"><label class="field-label" for="highlightTime">時間（例 12:34）</label><input id="highlightTime" inputmode="numeric" maxlength="8" placeholder="00:00"><button class="module-secondary" id="addHighlight" type="button">＋ 見どころ追加</button></div><label class="field-label" for="highlightNote">何が起きた？</label><input id="highlightNote" maxlength="160" placeholder="例：逆転勝利、面白いリアクション"><div id="creatorHighlights" class="creator-highlight-list" aria-live="polite"></div><div class="creator-utility-row"><button class="module-secondary" id="exportHighlights" type="button">見どころCSVを保存</button><button class="module-secondary" id="clearHighlights" type="button">一覧を消去</button></div></section>
+    <section class="creator-card panel-card creator-deliverables"><span class="panel-kicker">AI CREATOR TOOLS</span><h2>配信素材を、投稿・制作物へ。</h2><div class="creator-tool-grid"><button type="button" data-creator-prompt="次の配信から切り抜き候補を3つ考えてください。配信内容の入力が必要な場合は確認し、事実を作らず候補ごとに冒頭フック、想定尺、縦動画向けタイトル、字幕の方向性を提案してください。"><strong>クリップ企画</strong><small>候補・フック・タイトル案</small><span>依頼文を作る →</span></button><button type="button" data-creator-prompt="配信後の振り返りレポートを作るテンプレートを作成してください。視聴数などの実データがなければ数値を捏造せず、入力欄として示してください。"><strong>配信レポート</strong><small>振り返り・改善メモ</small><span>依頼文を作る →</span></button><button type="button" data-creator-prompt="この配信企画を5枚のスライド構成にしてください。1)テーマと視聴者 2)進行 3)参加ポイント 4)クリップ候補 5)次回改善。確認できない実績数値は使わないでください。"><strong>企画スライド</strong><small>AI Slides風の構成案</small><span>依頼文を作る →</span></button></div></section></div>`;
+}
+
 function renderBrowser() {
   return `${header('BROWSER · SEARCH', 'いつものWebを、ここから。', '標準の検索サイトやHTTPSページを開きます。結果は通常のブラウザーで表示され、学校ネットワークの制限を回避しません。')}
     <div class="module-callout"><span>i</span><p><strong>学校のiPadでの利用可否は管理設定次第です。</strong> ブロックされた場合は学校の管理者に許可を相談してください。プロキシ・VPN・フィルター回避は行いません。</p></div>
@@ -40,6 +49,7 @@ function renderPlayground() {
 }
 
 export function renderAdvancedModule(section) {
+  if (section === 'creator') return renderCreatorStudio();
   if (section === 'browser') return renderBrowser();
   if (section === 'meeting') return renderMeeting();
   if (section === 'video') return renderVideo();
@@ -83,6 +93,66 @@ function openExternal(url, showToast) {
   link.click();
   link.remove();
   showToast('外部ページを新しいタブで開きます。利用できない場合はポップアップ設定を確認してください');
+}
+
+function bindCreatorStudio(showToast, usePrompt) {
+  const storageKey = 'sparkdesk.creator-highlights.v1';
+  const rows = document.querySelector('#creatorHighlights');
+  let highlights = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    if (Array.isArray(saved)) highlights = saved.filter((item) => item && typeof item.time === 'string' && typeof item.note === 'string').slice(0, 100);
+  } catch { /* A damaged local list is treated as empty. */ }
+  const render = () => {
+    rows.replaceChildren();
+    if (!highlights.length) {
+      const empty = document.createElement('p'); empty.className = 'creator-empty'; empty.textContent = '見どころはまだありません。時間とメモを入力して追加できます。'; rows.append(empty); return;
+    }
+    highlights.forEach((item, index) => {
+      const row = document.createElement('div'); row.className = 'creator-highlight-item';
+      const time = document.createElement('time'); time.textContent = item.time;
+      const note = document.createElement('span'); note.textContent = item.note;
+      const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '削除'; remove.setAttribute('aria-label', `${item.time}の見どころを削除`);
+      remove.addEventListener('click', () => { highlights.splice(index, 1); save(); });
+      row.append(time, note, remove); rows.append(row);
+    });
+  };
+  const save = () => {
+    try { localStorage.setItem(storageKey, JSON.stringify(highlights)); render(); }
+    catch { showToast('保存できませんでした。ブラウザーの保存容量・設定を確認してください'); }
+  };
+  render();
+  document.querySelector('#addHighlight').addEventListener('click', () => {
+    const timeInput = document.querySelector('#highlightTime');
+    const noteInput = document.querySelector('#highlightNote');
+    const time = timeInput.value.trim(); const note = noteInput.value.trim();
+    if (!/^\d{1,3}:[0-5]\d$/.test(time)) { showToast('時間は「分:秒」（例 12:34）で入力してください'); timeInput.focus(); return; }
+    if (!note) { showToast('見どころの内容を入力してください'); noteInput.focus(); return; }
+    if (highlights.length >= 100) { showToast('ローカル保存できる見どころは100件までです'); return; }
+    highlights.push({ time, note }); highlights.sort((a, b) => { const seconds = (value) => value.split(':').reduce((n, part) => n * 60 + Number(part), 0); return seconds(a.time) - seconds(b.time); });
+    save(); timeInput.value = ''; noteInput.value = ''; showToast('見どころをこのブラウザーに保存しました');
+  });
+  document.querySelector('#clearHighlights').addEventListener('click', () => {
+    if (!highlights.length || !window.confirm('このブラウザーに保存された見どころ一覧を削除しますか？')) return;
+    highlights = []; save(); showToast('見どころ一覧を削除しました');
+  });
+  document.querySelector('#exportHighlights').addEventListener('click', () => {
+    if (!highlights.length) { showToast('先に見どころを追加してください'); return; }
+    const quote = (value) => `"${String(value).replace(/"/g, '""')}"`;
+    const csv = '\ufeff時間,メモ\r\n' + highlights.map((item) => `${quote(item.time)},${quote(item.note)}`).join('\r\n');
+    downloadFile('sparkdesk-highlights.csv', csv, 'text/csv;charset=utf-8');
+  });
+  const makeBrief = () => {
+    const topic = document.querySelector('#creatorTopic').value.trim() || '未指定';
+    const platform = document.querySelector('#creatorPlatform').value;
+    const goal = document.querySelector('#creatorGoal').value;
+    const items = highlights.map((item) => `- ${item.time}: ${item.note}`).join('\n') || '（まだ記録なし）';
+    return `配信企画を一緒に考えてください。\nテーマ: ${topic}\nプラットフォーム: ${platform}\n目標: ${goal}\n見どころメモ（利用者入力）:\n${items}\nクリップ候補は内容を創作せず、冒頭フック、縦型動画用タイトル、字幕・投稿文の案を提案してください。動画そのものの解析や書き出しはこのチャットでは利用できないため、必要な入力を質問してください。`;
+  };
+  document.querySelector('#creatorPlanPrompt').addEventListener('click', () => usePrompt.fill(makeBrief()));
+  document.querySelectorAll('[data-creator-prompt]').forEach((button) => button.addEventListener('click', () => {
+    const context = makeBrief(); usePrompt.fill(`${button.dataset.creatorPrompt}\n\n配信情報:\n${context}`);
+  }));
 }
 
 function bindBrowser(showToast) {
@@ -403,7 +473,8 @@ function bindPlayground(showToast) {
   });
 }
 
-export function bindAdvancedEvents(section, { showToast }) {
+export function bindAdvancedEvents(section, { showToast, usePrompt }) {
+  if (section === 'creator') bindCreatorStudio(showToast, usePrompt);
   if (section === 'browser') bindBrowser(showToast);
   if (section === 'meeting') bindMeeting(showToast);
   if (section === 'video') bindVideo(showToast);

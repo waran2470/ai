@@ -176,6 +176,36 @@
 .playground-preview-heading strong{font-size:9px;color:#5e6a60}
 .sandbox-badge{padding:5px 7px;border:1px solid #e5eae5;border-radius:12px;background:#fff;color:#7a877d;font-size:7px}
 .playground-preview iframe{display:block;width:100%;height:370px;border:0;background:#fff}
+.creator-intro{display:grid;gap:16px;margin-bottom:10px;padding:18px}
+.creator-intro h2,.creator-card h2{margin:5px 0 7px;color:#3a473d;font-size:13px}
+.creator-intro p,.creator-card p{margin:0;color:#818c83;font-size:9px;line-height:1.7}
+.creator-step-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#68806c;font-size:8px}
+.creator-step-row span{padding:7px 9px;border:1px solid #e1eae2;border-radius:18px;background:#f7faf7}
+.creator-step-row i{color:#99a49a;font-style:normal}
+.creator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.creator-card{display:grid;align-content:start;gap:8px;padding:14px}
+.creator-card .field-label{margin:2px 0 -4px}
+.creator-card input,.creator-card select{width:100%;min-width:0;height:36px;padding:0 9px;border:1px solid #dfe7df;border-radius:7px;background:#fff;color:#4a574d;font:400 9px 'DM Sans','Noto Sans JP',sans-serif}
+.creator-card>.module-primary{justify-self:start;min-height:34px;margin-top:3px}
+.creator-note{font-size:8px!important}
+.creator-highlight-row{display:grid;grid-template-columns:minmax(90px,1fr) auto;align-items:end;gap:7px}
+.creator-highlight-row .field-label{grid-column:1/-1;margin:0}
+.creator-highlight-row button{min-height:36px}
+.creator-highlight-list{display:grid;gap:5px;max-height:210px;overflow:auto}
+.creator-empty{padding:9px;border:1px dashed #dfe7df;border-radius:7px;color:#929c94!important}
+.creator-highlight-item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:7px;padding:7px 8px;border:1px solid #e5ebe5;border-radius:7px;background:#fbfcfb}
+.creator-highlight-item time{color:#318052;font:600 9px 'DM Sans',sans-serif}
+.creator-highlight-item span{overflow-wrap:anywhere;color:#59665b;font-size:8px}
+.creator-highlight-item button{min-height:26px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:#8b958c;font:500 8px 'DM Sans','Noto Sans JP',sans-serif;cursor:pointer}
+.creator-utility-row{display:flex;flex-wrap:wrap;gap:6px}
+.creator-utility-row button{min-height:30px}
+.creator-deliverables{grid-column:1/-1}
+.creator-tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.creator-tool-grid button{display:grid;gap:7px;min-height:100px;padding:12px;border:1px solid #e4eae4;border-radius:8px;background:#fff;text-align:left;cursor:pointer}
+.creator-tool-grid button:hover{border-color:#bdd8c4;background:#f8fbf8}
+.creator-tool-grid strong{color:#48564b;font-size:9px}
+.creator-tool-grid small{color:#89938b;font-size:8px}
+.creator-tool-grid span{align-self:end;color:#2f7e4f;font-size:8px}
 
 /* Keyboard clarity and reduced-motion compatibility. */
 :where(button,a,input,select,textarea,summary,iframe):focus-visible{outline:2px solid #258757;outline-offset:2px}
@@ -228,6 +258,10 @@
   .video-time-row button{min-height:34px}
   .playground-code{height:220px;font-size:8px}
   .playground-preview iframe{height:260px}
+  .creator-grid{grid-template-columns:1fr}
+  .creator-deliverables{grid-column:auto}
+  .creator-tool-grid{grid-template-columns:1fr}
+  .creator-tool-grid button{min-height:74px}
   .workspace-file-item{gap:5px;padding:6px}
 }
 @media(prefers-reduced-motion:reduce){.sidebar-member,.agent-card,.browser-shortcuts a{transition:none;animation:none}}
@@ -238,6 +272,8 @@ html[data-theme="dark"] .sidebar,html[data-theme="dark"] .topbar,html[data-theme
 html[data-theme="dark"] .panel-card,html[data-theme="dark"] .composer,html[data-theme="dark"] .suggestion-card,html[data-theme="dark"] .capability-card,html[data-theme="dark"] .provider-card,html[data-theme="dark"] .browser-card,html[data-theme="dark"] .meeting-card,html[data-theme="dark"] .caption-card,html[data-theme="dark"] .playground-editor,html[data-theme="dark"] .playground-preview,html[data-theme="dark"] .app-dialog{background:#1e2620;border-color:#344037;color:#e2e9e3}
 html[data-theme="dark"] .message-text,html[data-theme="dark"] .team-chat-header strong,html[data-theme="dark"] .module-page-header h1,html[data-theme="dark"] .panel-heading h2,html[data-theme="dark"] .section-title-row h2,html[data-theme="dark"] .api-summary-row h2{color:#dfe8e0}
 html[data-theme="dark"] .module-callout,html[data-theme="dark"] .workflow-canvas,html[data-theme="dark"] .meeting-requirements{background:#202b23;border-color:#3b4a3e}
+html[data-theme="dark"] .creator-card input,html[data-theme="dark"] .creator-card select,html[data-theme="dark"] .creator-tool-grid button,html[data-theme="dark"] .creator-highlight-item{background:#1c241e;border-color:#38453b;color:#dbe5dd}
+html[data-theme="dark"] .creator-intro h2,html[data-theme="dark"] .creator-card h2,html[data-theme="dark"] .creator-tool-grid strong,html[data-theme="dark"] .creator-highlight-item span{color:#dce6de}
 html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea,html[data-theme="dark"] .playground-code,html[data-theme="dark"] .browser-search-form input,html[data-theme="dark"] .browser-search-form select,html[data-theme="dark"] .meeting-card form>input,html[data-theme="dark"] .video-time-row input,html[data-theme="dark"] .caption-card textarea,html[data-theme="dark"] .settings-card{background:#18201a;border-color:#39463c;color:#e2e9e3}
 html[data-theme="dark"] .preview-panel{background:#1a211c;border-color:#354036}
 html[data-theme="dark"] .document-sheet{background:#fdfefd;color:#313934}
