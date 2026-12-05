@@ -20,6 +20,11 @@
 - [x] Canvaサイト作成の案内
   - Acceptance: Canvaでノーコードのサイト作成・公開が可能であることと、SparkDeskのサーバー機能／会議機能の代替ではないことを説明し、公式資料を参照できる。
   - 実装状況: `research/canva-website-capabilities.md` に公式情報・利用条件を保存し、Workspace画面にもプラン条件と公式リンクを表示。Canvaアカウント内でデザイン作成・公開はまだ行っていない。
+- [x] GitHub公開リポジトリ探索と開発ユーティリティ
+  - Acceptance: 認証トークンを要求せず、GitHubの公開Repository検索APIから候補を探し、公式GitHubページとREADMEを閲覧できる。検索や取得に失敗した場合は状態を明示する。
+  - Acceptance: お気に入りリポジトリとコードスニペットは現在のブラウザー内だけに保存し、JSONの整形・圧縮は入力された内容をサーバーへ送らずに処理する。
+  - Acceptance: Privateリポジトリ閲覧、Issue作成、Commit／push、GitHub OAuth・トークン保管を接続済みと表示しない。
+  - 実装状況: Workspaceに公開リポジトリ検索、スター順／更新順、README原文表示、最大50件のローカルお気に入り、JSON整形／圧縮、最大50件のローカルコードスニペットを追加。認証・書込操作・Privateアクセスは未接続。
 
 ## 今回の承認済み改善
 

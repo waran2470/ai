@@ -126,11 +126,20 @@ function renderAutomation() {
       <aside class="workflow-sidebar panel-card"><span class="panel-kicker">CONNECTORS</span><h3>連携先の構成案</h3><div class="connector-option"><span class="connector-logo dify">D</span><span><strong>Dify</strong><small>LLMアプリ／ナレッジフロー</small></span><button data-connector="Dify">構成</button></div><div class="connector-option"><span class="connector-logo n8n">n8n</span><span><strong>n8n</strong><small>イベント・APIワークフロー</small></span><button data-connector="n8n">構成</button></div><div class="connector-option"><span class="connector-logo cline">C</span><span><strong>Cline / Roo Code</strong><small>IDE内の開発エージェント</small></span><button data-connector="Cline / Roo Code">構成</button></div><div class="connector-option"><span class="connector-logo moa">M</span><span><strong>MoA</strong><small>複数モデルの回答を統合</small></span><button data-connector="MoA">構成</button></div><div class="workflow-safety"><span>◈</span><p><strong>人の確認をフローに。</strong><br/>外部投稿・メール送信・課金・アカウント変更は、実行前に承認ステップを置きます。</p></div></aside></div>`;
 }
 
+function renderGitHubTools() {
+  return `<section class="github-workbench panel-card" aria-labelledby="githubWorkbenchTitle"><header class="tool-section-heading"><div><span class="panel-kicker">GITHUB · PUBLIC REPOSITORIES</span><h2 id="githubWorkbenchTitle">公開リポジトリを探す</h2></div><span class="integration-state">公開情報のみ · ログイン不要</span></header><p class="tool-description">GitHubの公開検索APIから候補を取得します。認証・Privateリポジトリ・Issue作成・pushは未接続です。検索回数制限があるため、必要なときに検索してください。</p><form id="githubSearchForm" class="github-search-form"><label>キーワード<input id="githubQuery" name="q" type="search" required maxlength="120" placeholder="例: javascript dashboard"></label><label>言語（任意）<input id="githubLanguage" type="text" maxlength="40" placeholder="JavaScript"></label><label>並び順<select id="githubSort"><option value="best-match">関連度</option><option value="stars">Stars</option><option value="updated">更新日</option></select></label><button class="module-primary" type="submit">GitHubを検索</button></form><p id="githubStatus" class="github-status" role="status" aria-live="polite">キーワードを入力して検索してください。</p><div id="githubResults" class="github-result-list"></div><details class="github-saved-details"><summary>このブラウザーの保存済みリポジトリ <span id="githubSavedCount">0</span></summary><div id="githubSavedList" class="github-result-list"></div></details></section>`;
+}
+
+function renderDevUtilityTools() {
+  return `<section class="dev-utility-grid" aria-label="開発ユーティリティ"><article class="utility-card panel-card"><span class="panel-kicker">JSON TOOLBOX</span><h2>JSONを整形・検証</h2><p class="tool-description">入力内容はこの画面内で処理され、サーバーへ送信されません。</p><label class="utility-label" for="jsonInput">JSON入力</label><textarea id="jsonInput" spellcheck="false" placeholder='{"name":"SparkDesk","enabled":true}'></textarea><div class="utility-actions"><button class="module-secondary" id="formatJson" type="button">整形</button><button class="module-secondary" id="minifyJson" type="button">圧縮</button><button class="module-secondary" id="clearJson" type="button">クリア</button></div><p id="jsonStatus" class="github-status" role="status" aria-live="polite">JSONを貼り付けてください。</p></article><article class="utility-card panel-card"><span class="panel-kicker">LOCAL SNIPPETS</span><h2>コードスニペット棚</h2><p class="tool-description">コード片をこのブラウザーに保存。別端末へ同期されません。</p><label class="utility-label" for="snippetTitle">名前</label><input id="snippetTitle" maxlength="80" placeholder="例: fetchの基本形"><label class="utility-label" for="snippetCode">コード</label><textarea id="snippetCode" spellcheck="false" placeholder="保存したいコードを入力"></textarea><div class="utility-actions"><button class="module-primary" id="saveSnippet" type="button">ローカル保存</button></div><p id="snippetStatus" class="github-status" role="status" aria-live="polite"></p><div id="snippetList" class="snippet-list"></div></article></section>`;
+}
+
 function renderIntegrations() {
   return `${pageHeader('HANDOFF · CONNECTORS', '成果物を、使う場所へ。', 'Google Workspaceへ貼り付けやすいレポートや、CSV・Markdown・JSONのテンプレートを出力します。')}
     <div class="module-callout"><span>i</span><p><strong>Google Workspaceは未接続です。</strong> アカウント認証や書き込みは行いません。以下は接続状態と出力形式を整理する画面です。</p></div>
     <div class="integration-grid"><article class="integration-card panel-card"><div class="integration-head"><span class="google-g">G</span><span class="integration-state">未接続</span></div><span class="panel-kicker">GOOGLE WORKSPACE</span><h2>Google Docs / Sheets</h2><p>調査レポート、比較表、企画リスト、収集データを連携しやすい形式に整えます。</p><div class="integration-product"><span class="product-icon docs-icon">▤</span><span><strong>Google Docs</strong><small>要約・出典・次のアクション</small></span><span class="not-connected">未接続</span></div><div class="integration-product"><span class="product-icon sheets-icon">▦</span><span><strong>Google Sheets</strong><small>API比較・トレンド・収集データ</small></span><span class="not-connected">未接続</span></div><button class="module-secondary full-width" id="workspaceConnect">接続状態を確認</button></article>
       <article class="integration-card panel-card"><span class="panel-kicker">EXPORT FORMAT</span><h2>ファイルに書き出す</h2><p>資料作成や後続のワークフローに使えるテンプレートをダウンロードできます。</p><button class="export-format" data-export="markdown"><span class="file-badge md-badge">MD</span><span><strong>調査レポート</strong><small>結論・詳細・次の手・参照先</small></span><span>↓</span></button><button class="export-format" data-export="csv"><span class="file-badge csv-badge">CSV</span><span><strong>API比較シート</strong><small>料金・上限・モデル・確認日</small></span><span>↓</span></button><button class="export-format" data-export="json"><span class="file-badge json-badge">JSON</span><span><strong>エージェント依頼</strong><small>タスク・ソース・安全条件</small></span><span>↓</span></button></article></div>
+    ${renderGitHubTools()}${renderDevUtilityTools()}
     <section class="canva-info-card panel-card" aria-labelledby="canvaSitesTitle"><div class="canva-info-main"><span class="panel-kicker">CANVA WEBSITES · 2026-12-01確認</span><h2 id="canvaSitesTitle">CanvaでWebサイトを作成・公開できます</h2><p>コード不要でサイトをデザインし、Canva上で公開・管理できます。SparkDeskとの接続や、ここからのCanva公開は行っていません。</p><div class="canva-facts"><p><strong>Free</strong><span>無料の my.canva.site ドメインで最大5サイト。公開ページにはCanvaフッターが付き、1ページ最大10セクション。</span></p><p><strong>独自ドメイン</strong><span>Pro・Teams・Business・Educationなど対象プランが必要。Educationでは教師の公開承認が必要な場合があります。</span></p><p><strong>用途の違い</strong><span>Canvaはサイトのデザイン・公開向け。SparkDeskのサーバーAPI、DB、認証、会議機能の代わりではありません。</span></p></div><nav class="canva-source-links" aria-label="Canva公式資料"><a href="https://www.canva.com/help/canva-websites/" target="_blank" rel="noopener noreferrer">Webサイト作成ガイド ↗</a><a href="https://www.canva.com/help/publishing-websites-for-free/" target="_blank" rel="noopener noreferrer">Free公開条件 ↗</a><a href="https://www.canva.com/help/publishing-websites-own-domains/" target="_blank" rel="noopener noreferrer">独自ドメイン ↗</a></nav></div><aside class="canva-limit-note"><strong>公開は別操作です</strong><p>この案内はCanvaの操作・アカウント接続・公開を実行するものではありません。公開前に利用中のアカウントで条件を再確認してください。</p></aside></section>
     <div class="output-standard panel-card"><div><span class="panel-kicker">DELIVERY STANDARD</span><h2>納品の品質基準</h2></div><div class="standard-grid"><span><i>01</i><strong>結論・要約</strong><small>核心を先に伝える</small></span><span><i>02</i><strong>データ・コード</strong><small>表や再利用できる形に</small></span><span><i>03</i><strong>考察・次の一手</strong><small>具体的な行動へつなぐ</small></span><span><i>04</i><strong>参照ソース</strong><small>正確なURLと確認日</small></span></div></div>
     <div class="external-approval"><span>◈</span><p><strong>外部操作の確認</strong> SNS投稿・メール送信・ログイン・登録・課金などの操作は、実際に実行する前に内容を確認します。</p></div>`;
@@ -382,6 +391,137 @@ export function bindModuleEvents(section, context = {}) {
 
   if (section === 'integrations') {
     document.querySelector('#workspaceConnect').addEventListener('click', () => showToast('Google OAuthは未接続です。認証や書き込みは行っていません'));
+    const githubQuery = document.querySelector('#githubQuery');
+    const githubLanguage = document.querySelector('#githubLanguage');
+    const githubSort = document.querySelector('#githubSort');
+    const githubStatus = document.querySelector('#githubStatus');
+    const githubResults = document.querySelector('#githubResults');
+    const githubSavedList = document.querySelector('#githubSavedList');
+    const githubSavedCount = document.querySelector('#githubSavedCount');
+    const githubKey = 'sparkdesk.github-saved.v1';
+    const getSavedRepos = () => {
+      try { const value = JSON.parse(localStorage.getItem(githubKey) || '[]'); return Array.isArray(value) ? value.filter((repo) => repo && typeof repo.full_name === 'string' && typeof repo.html_url === 'string') : []; }
+      catch { return null; }
+    };
+    const renderRepos = (container, repos, saved = false) => {
+      container.replaceChildren();
+      repos.forEach((repo) => {
+        const card = document.createElement('article'); card.className = 'github-result-card';
+        const heading = document.createElement('div'); heading.className = 'github-result-heading';
+        const link = document.createElement('a');
+        try { const url = new URL(repo.html_url); if (url.protocol !== 'https:' || url.hostname !== 'github.com') return; link.href = url.href; }
+        catch { return; }
+        link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = repo.full_name;
+        const stats = document.createElement('span'); stats.textContent = `★ ${Number(repo.stargazers_count || 0).toLocaleString()} · ${repo.language || '言語未設定'}`;
+        heading.append(link, stats);
+        const description = document.createElement('p'); description.textContent = repo.description || '説明はありません。';
+        const foot = document.createElement('div'); foot.className = 'github-result-actions';
+        const readme = document.createElement('button'); readme.type = 'button'; readme.className = 'module-secondary'; readme.dataset.githubReadme = repo.full_name; readme.textContent = 'READMEを表示';
+        const save = document.createElement('button'); save.type = 'button'; save.className = 'module-secondary'; save.dataset.githubSave = repo.full_name; save.textContent = saved ? '保存済みを解除' : '☆ ローカル保存';
+        foot.append(readme, save); card.append(heading, description, foot); container.append(card);
+      });
+    };
+    const refreshSavedRepos = () => {
+      const repos = getSavedRepos();
+      githubSavedCount.textContent = repos ? String(repos.length) : '—';
+      if (repos) renderRepos(githubSavedList, repos, true);
+      else { githubSavedList.replaceChildren(); githubStatus.textContent = '保存リストを読み込めません。ブラウザーの保存領域を確認してください。'; }
+    };
+    document.querySelector('#githubSearchForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const query = githubQuery.value.trim();
+      if (!query) { githubQuery.focus(); return; }
+      const language = githubLanguage.value.trim().replace(/[^\p{L}\p{N}+#.-]/gu, '').slice(0, 40);
+      const search = [query, language ? `language:${language}` : ''].filter(Boolean).join(' ');
+      const sort = githubSort.value === 'stars' || githubSort.value === 'updated' ? githubSort.value : '';
+      githubStatus.textContent = 'GitHubの公開リポジトリを検索しています…';
+      githubResults.replaceChildren();
+      try {
+        const url = new URL('https://api.github.com/search/repositories');
+        url.searchParams.set('q', search); url.searchParams.set('per_page', '10'); url.searchParams.set('order', 'desc');
+        if (sort) url.searchParams.set('sort', sort);
+        const response = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' });
+        if (!response.ok) throw new Error(response.status === 403 || response.status === 429 ? 'GitHub検索の利用上限に達したかもしれません。時間をおいて再試行してください。' : `GitHub検索に失敗しました（HTTP ${response.status}）。`);
+        const payload = await response.json();
+        const repos = Array.isArray(payload.items) ? payload.items : [];
+        renderRepos(githubResults, repos);
+        githubStatus.textContent = repos.length ? `${repos.length}件を表示中。検索結果はGitHubの公開情報です。` : '一致する公開リポジトリはありませんでした。';
+      } catch (error) { githubStatus.textContent = `${error.message || '接続できませんでした。'} ネットワークやGitHubの利用制限を確認してください。`; }
+    });
+    document.querySelector('.github-workbench').addEventListener('click', async (event) => {
+      const saveButton = event.target.closest('[data-github-save]');
+      if (saveButton) {
+        const repos = getSavedRepos();
+        if (!repos) { githubStatus.textContent = '保存リストを読み込めません。'; return; }
+        const fullName = saveButton.dataset.githubSave;
+        const card = saveButton.closest('.github-result-card');
+        const link = card?.querySelector('a');
+        const stats = card?.querySelector('.github-result-heading span')?.textContent || '';
+        const match = stats.match(/★ ([\d,]+)/);
+        const repo = { full_name: fullName, html_url: link?.href, description: card?.querySelector('p')?.textContent || '', stargazers_count: Number((match?.[1] || '0').replaceAll(',', '')), language: stats.split('·').at(-1)?.trim() || '' };
+        const next = repos.some((item) => item.full_name === fullName) ? repos.filter((item) => item.full_name !== fullName) : [repo, ...repos].slice(0, 50);
+        try { localStorage.setItem(githubKey, JSON.stringify(next)); githubStatus.textContent = 'ローカル保存を更新しました。'; refreshSavedRepos(); }
+        catch { githubStatus.textContent = '保存できません。ブラウザーの空き容量・保存設定を確認してください。'; }
+        return;
+      }
+      const readmeButton = event.target.closest('[data-github-readme]');
+      if (readmeButton) {
+        const fullName = readmeButton.dataset.githubReadme;
+        if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)) return;
+        githubStatus.textContent = `${fullName} のREADMEを取得しています…`;
+        try {
+          const response = await fetch(`https://api.github.com/repos/${fullName}/readme`, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' });
+          if (!response.ok) throw new Error(response.status === 404 ? 'このリポジトリにREADMEが見つかりません。' : `README取得に失敗しました（HTTP ${response.status}）。`);
+          const payload = await response.json();
+          const binary = atob(String(payload.content || '').replace(/\s/g, ''));
+          const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+          const text = new TextDecoder().decode(bytes).slice(0, 50000);
+          const panel = document.createElement('details'); panel.className = 'github-readme-panel'; panel.open = true;
+          const summary = document.createElement('summary'); summary.textContent = `${fullName} · README（Markdown原文）`;
+          const pre = document.createElement('pre'); pre.textContent = text;
+          panel.append(summary, pre); readmeButton.closest('.github-result-card').append(panel);
+          githubStatus.textContent = 'READMEを安全なプレーンテキストとして表示しました。';
+        } catch (error) { githubStatus.textContent = error.message || 'READMEを取得できませんでした。'; }
+      }
+    });
+    refreshSavedRepos();
+    const jsonInput = document.querySelector('#jsonInput');
+    const jsonStatus = document.querySelector('#jsonStatus');
+    const transformJson = (spaces) => {
+      try { const value = JSON.parse(jsonInput.value); jsonInput.value = JSON.stringify(value, null, spaces); jsonStatus.textContent = spaces ? 'JSONとして正しい形式です。整形しました。' : 'JSONとして正しい形式です。圧縮しました。'; }
+      catch (error) { jsonStatus.textContent = `JSONエラー: ${error.message}`; }
+    };
+    document.querySelector('#formatJson').addEventListener('click', () => transformJson(2));
+    document.querySelector('#minifyJson').addEventListener('click', () => transformJson(0));
+    document.querySelector('#clearJson').addEventListener('click', () => { jsonInput.value = ''; jsonStatus.textContent = '入力をクリアしました。'; jsonInput.focus(); });
+    const snippetKey = 'sparkdesk.code-snippets.v1';
+    const snippetTitle = document.querySelector('#snippetTitle');
+    const snippetCode = document.querySelector('#snippetCode');
+    const snippetList = document.querySelector('#snippetList');
+    const snippetStatus = document.querySelector('#snippetStatus');
+    const readSnippets = () => { try { const value = JSON.parse(localStorage.getItem(snippetKey) || '[]'); return Array.isArray(value) ? value.filter((item) => item && typeof item.id === 'string' && typeof item.title === 'string' && typeof item.code === 'string') : []; } catch { return null; } };
+    const drawSnippets = () => {
+      const items = readSnippets(); snippetList.replaceChildren();
+      if (!items) { snippetStatus.textContent = 'ローカルスニペットを読み込めません。'; return; }
+      if (!items.length) { const empty = document.createElement('p'); empty.className = 'github-status'; empty.textContent = '保存したコードはここに表示されます。'; snippetList.append(empty); return; }
+      items.forEach((item) => {
+        const row = document.createElement('details'); row.className = 'snippet-entry';
+        const summary = document.createElement('summary'); summary.textContent = item.title;
+        const pre = document.createElement('pre'); pre.textContent = item.code;
+        const actions = document.createElement('div'); actions.className = 'utility-actions';
+        const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'module-secondary'; copy.textContent = 'コピー'; copy.addEventListener('click', () => copyText(item.code, showToast));
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'module-secondary'; remove.textContent = '削除'; remove.addEventListener('click', () => { const current = readSnippets(); try { localStorage.setItem(snippetKey, JSON.stringify(current.filter((entry) => entry.id !== item.id))); drawSnippets(); } catch { snippetStatus.textContent = '削除結果を保存できませんでした。'; } });
+        actions.append(copy, remove); row.append(summary, pre, actions); snippetList.append(row);
+      });
+    };
+    drawSnippets();
+    document.querySelector('#saveSnippet').addEventListener('click', () => {
+      const title = snippetTitle.value.trim(); const code = snippetCode.value;
+      if (!title || !code.trim()) { snippetStatus.textContent = '名前とコードの両方を入力してください。'; return; }
+      const items = readSnippets(); if (!items) { snippetStatus.textContent = '保存領域を読み込めません。'; return; }
+      try { const id = globalThis.crypto?.randomUUID?.() || `snippet-${Date.now()}-${Math.random().toString(36).slice(2)}`; localStorage.setItem(snippetKey, JSON.stringify([{ id, title: title.slice(0, 80), code: code.slice(0, 20000), savedAt: Date.now() }, ...items].slice(0, 50))); snippetStatus.textContent = 'このブラウザーに保存しました。'; snippetTitle.value = ''; snippetCode.value = ''; drawSnippets(); }
+      catch { snippetStatus.textContent = '保存できません。容量または保存設定を確認してください。'; }
+    });
     const exports = {
       markdown: ['sparkdesk-research-template.md', '# 調査レポート\n\n## 結論・エグゼクティブサマリー\n\n## 詳細データ・比較表・コード\n\n## 考察・ネクストアクション\n\n## 参照ソース・確認日\n'],
       csv: ['sparkdesk-api-comparison-template.csv', 'provider,model,free_tier,credit_card_required,rate_limits,pricing,capabilities,official_url,checked_at,verification_status\n,,,,,,,,,未確認\n'],
