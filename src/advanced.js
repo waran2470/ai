@@ -27,14 +27,15 @@ function renderMeeting() {
 
 function renderVideo() {
   return `${header('VIDEO DESK · LOCAL MEDIA', '動画を見て、編集範囲を決める。', '動画をこの端末内でプレビューし、トリム範囲と字幕を準備します。ファイルを外部に送信しません。')}
-    <div class="module-callout warning-callout"><span>!</span><p><strong>動画の再エンコード／編集済み動画の書き出しは未接続です。</strong> iPad Safariでは形式や処理上限が異なるため、現時点ではプレビュー、区間選択、字幕データの書き出しまでです。</p></div>
-    <section class="video-workbench panel-card"><div class="video-toolbar"><div><span class="panel-kicker">LOCAL VIDEO</span><strong id="videoFileName">動画を選択してください</strong></div><label class="module-primary video-file-button" for="videoFileInput">動画を選ぶ<input id="videoFileInput" type="file" accept="video/*"/></label></div><div class="video-stage" id="videoStage"><video id="localVideo" controls playsinline preload="metadata" aria-label="選択した動画のプレビュー"></video><p id="videoEmpty">動画はこのブラウザー内でプレビューされます。</p></div><div class="video-edit-controls"><div class="video-time-row"><label>開始 (秒)<input id="clipStart" type="number" min="0" step="0.1" value="0"/></label><button class="module-secondary" id="setClipStart" type="button">現在位置を開始に</button><label>終了 (秒)<input id="clipEnd" type="number" min="0" step="0.1" value="0"/></label><button class="module-secondary" id="setClipEnd" type="button">現在位置を終了に</button></div><div class="video-edit-actions"><button class="module-primary" id="previewClip" type="button" disabled>選択範囲を再生</button><span id="clipStatus" role="status">ファイル未選択</span></div></div></section>
+    <div class="module-callout warning-callout"><span>!</span><p><strong>動画クリップは対応ブラウザーで無音のWebMまたはMP4に書き出せます。</strong> 端末のMediaRecorder対応状況で使えない場合があります。書き出し動画に元の音声は含まれず、字幕は別ファイルです。</p></div>
+    <section class="video-workbench panel-card"><div class="video-toolbar"><div><span class="panel-kicker">LOCAL VIDEO</span><strong id="videoFileName">動画を選択してください</strong></div><label class="module-primary video-file-button" for="videoFileInput">動画を選ぶ<input id="videoFileInput" type="file" accept="video/*"/></label></div><div class="video-stage" id="videoStage"><video id="localVideo" controls playsinline preload="metadata" aria-label="選択した動画のプレビュー"></video><p id="videoEmpty">動画はこのブラウザー内でプレビューされます。</p></div><div class="video-edit-controls"><div class="video-time-row"><label>開始 (秒)<input id="clipStart" type="number" min="0" step="0.1" value="0"/></label><button class="module-secondary" id="setClipStart" type="button">現在位置を開始に</button><label>終了 (秒)<input id="clipEnd" type="number" min="0" step="0.1" value="0"/></label><button class="module-secondary" id="setClipEnd" type="button">現在位置を終了に</button></div><div class="video-edit-actions"><button class="module-primary" id="previewClip" type="button" disabled>選択範囲を再生</button><button class="module-secondary" id="exportClip" type="button" disabled>無音クリップを書き出す</button><span id="clipStatus" role="status">ファイル未選択</span></div></div></section>
     <section class="caption-card panel-card"><div><span class="panel-kicker">CAPTIONS · WEBVTT</span><h2>字幕テキスト</h2><p>テキストは字幕ファイルとしてダウンロードできます。動画への焼き込みは行いません。</p></div><label class="visually-hidden" for="captionText">字幕の本文</label><textarea id="captionText" rows="3" placeholder="字幕テキストを入力"></textarea><button class="module-secondary" id="downloadVtt" type="button">VTT字幕を保存</button></section>`;
 }
 
 function renderPlayground() {
   return `${header('CODE PLAYGROUND · LOCAL PREVIEW', '書いて、すぐ試す。', 'HTML・CSS・JavaScriptを編集し、ネットワークを制限したiframeでプレビューします。コードはこのブラウザーに保存できます。')}
     <div class="module-callout warning-callout"><span>!</span><p><strong>任意コードの実行にはリスクがあります。</strong> プレビューは別オリジン相当のsandboxに置き、外部通信を無効化します。ダウンロードしたHTMLはiframe sandboxの外で開かれるため、CSPを付けても完全な隔離ではありません。信頼できないコードは実行・開かないでください。</p></div>
+    <div class="game-starter-card panel-card"><div><span class="panel-kicker">GAME BUILDER · HTML5 CANVAS</span><strong>ミニゲーム制作を始める</strong><p>Canvasを使った2Dの回避ゲーム雛形。キーボードとタッチで遊べるコードをエディターに読み込みます。</p></div><button class="module-secondary" id="loadGameStarter" type="button">ゲーム雛形を読み込む</button></div>
     <div class="playground-layout"><section class="playground-editor panel-card"><div class="playground-toolbar"><div class="playground-tabs" role="tablist" aria-label="コードの種類"><button class="playground-tab active" type="button" role="tab" aria-selected="true" data-code-tab="html">HTML</button><button class="playground-tab" type="button" role="tab" aria-selected="false" data-code-tab="css">CSS</button><button class="playground-tab" type="button" role="tab" aria-selected="false" data-code-tab="js">JavaScript</button></div><button class="module-secondary" id="runPlayground" type="button">▶ 実行</button></div><label class="visually-hidden" id="codeEditorLabel" for="playgroundHtml">HTMLコード</label><textarea class="playground-code" id="playgroundHtml" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="HTMLコード"></textarea><textarea class="playground-code hidden" id="playgroundCss" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CSSコード"></textarea><textarea class="playground-code hidden" id="playgroundJs" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JavaScriptコード"></textarea><div class="playground-actions"><button class="module-secondary" id="savePlayground" type="button">このブラウザーに保存</button><button class="module-secondary" id="copyPlayground" type="button">コードをコピー</button><button class="module-secondary" id="downloadPlayground" type="button">HTMLを保存</button></div></section><section class="playground-preview panel-card"><div class="playground-preview-heading"><div><span class="panel-kicker">SANDBOX PREVIEW</span><strong>実行結果</strong></div><span class="sandbox-badge">ネットワーク制限</span></div><iframe id="playgroundFrame" title="サンドボックス内のコードプレビュー" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></section></div>`;
 }
 
@@ -128,19 +129,29 @@ function bindVideo(showToast) {
   const startInput = document.querySelector('#clipStart');
   const endInput = document.querySelector('#clipEnd');
   const playButton = document.querySelector('#previewClip');
+  const exportButton = document.querySelector('#exportClip');
   const status = document.querySelector('#clipStatus');
   let videoUrl = '';
   let clipLoop = false;
   let metadataReady = false;
+  let exportInProgress = false;
+  let activeRecorder = null;
+  let drawFrame = 0;
   video.controls = false;
   const rangeButtons = [document.querySelector('#setClipStart'), document.querySelector('#setClipEnd')];
   const vttButton = document.querySelector('#downloadVtt');
+  const exportMimeType = () => {
+    if (!window.MediaRecorder || typeof HTMLCanvasElement.prototype.captureStream !== 'function') return '';
+    return ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+      .find((type) => { try { return MediaRecorder.isTypeSupported(type); } catch { return false; } }) || '';
+  };
   const setControlsEnabled = (enabled) => {
     startInput.disabled = !enabled;
     endInput.disabled = !enabled;
     rangeButtons.forEach((button) => { button.disabled = !enabled; });
     playButton.disabled = !enabled;
     vttButton.disabled = !enabled;
+    exportButton.disabled = !enabled || !validRange() || !exportMimeType() || exportInProgress;
   };
   const validRange = () => metadataReady && Number.isFinite(video.duration) && video.duration > 0
     && Number.isFinite(startInput.valueAsNumber) && Number.isFinite(endInput.valueAsNumber)
@@ -150,8 +161,9 @@ function bindVideo(showToast) {
     const valid = validRange();
     playButton.disabled = !valid;
     vttButton.disabled = !valid;
+    exportButton.disabled = !valid || !exportMimeType() || exportInProgress;
     if (metadataReady) status.textContent = valid
-      ? `動画の長さ ${video.duration.toFixed(1)} 秒 · トリム範囲を確認済み · ローカルのみ`
+      ? `動画の長さ ${video.duration.toFixed(1)} 秒 · トリム範囲を確認済み · ローカルのみ${exportMimeType() ? '' : ' · このブラウザーでは動画書き出し非対応'}`
       : '開始・終了を確認してください（0 ≤ 開始 < 終了 ≤ 動画の長さ）';
   };
   fileInput.addEventListener('change', () => {
@@ -226,10 +238,79 @@ function bindVideo(showToast) {
     catch { clipLoop = false; showToast('この動画を再生できませんでした'); }
   });
   video.addEventListener('timeupdate', () => {
-    if (clipLoop && (!validRange() || video.currentTime >= Number(endInput.value))) {
+    if ((clipLoop || exportInProgress) && (!validRange() || video.currentTime >= Number(endInput.value))) {
       video.pause();
       clipLoop = false;
+      if (exportInProgress && activeRecorder?.state === 'recording') activeRecorder.stop();
       if (metadataReady) status.textContent = '選択範囲のプレビューが終了しました';
+    }
+  });
+  exportButton.addEventListener('click', async () => {
+    const start = Number(startInput.value);
+    const end = Number(endInput.value);
+    const mimeType = exportMimeType();
+    if (!validRange()) { showToast('有効な動画と範囲を設定してください'); return; }
+    if (!mimeType) { showToast('このブラウザーは動画クリップ書き出しに対応していません。プレビューとVTT字幕をご利用ください'); return; }
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 1920 / video.videoWidth);
+    canvas.width = Math.max(2, Math.floor(video.videoWidth * scale));
+    canvas.height = Math.max(2, Math.floor(video.videoHeight * scale));
+    const context = canvas.getContext('2d');
+    if (!context) { showToast('動画の描画を初期化できませんでした'); return; }
+    exportButton.disabled = true;
+    fileInput.disabled = true;
+    setControlsEnabled(false);
+    status.textContent = '選択範囲を無音動画として記録しています…';
+    exportInProgress = true;
+    try {
+      if (Math.abs(video.currentTime - start) > 0.03) {
+        await new Promise((resolve, reject) => {
+          const onSeeked = () => { cleanup(); resolve(); };
+          const onError = () => { cleanup(); reject(new Error('開始位置へ移動できませんでした')); };
+          const cleanup = () => { video.removeEventListener('seeked', onSeeked); video.removeEventListener('error', onError); };
+          video.addEventListener('seeked', onSeeked, { once: true });
+          video.addEventListener('error', onError, { once: true });
+          video.currentTime = start;
+        });
+      }
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const stream = canvas.captureStream(30);
+      activeRecorder = new MediaRecorder(stream, { mimeType });
+      const chunks = [];
+      const stopped = new Promise((resolve, reject) => {
+        activeRecorder.addEventListener('dataavailable', (event) => { if (event.data?.size) chunks.push(event.data); });
+        activeRecorder.addEventListener('error', () => reject(new Error('動画記録に失敗しました')));
+        activeRecorder.addEventListener('stop', resolve, { once: true });
+      });
+      activeRecorder.start(250);
+      const draw = () => {
+        if (!exportInProgress) return;
+        try { context.drawImage(video, 0, 0, canvas.width, canvas.height); } catch { /* frame can be temporarily unavailable */ }
+        drawFrame = requestAnimationFrame(draw);
+      };
+      draw();
+      video.currentTime = start;
+      await video.play();
+      await stopped;
+      const blob = new Blob(chunks, { type: activeRecorder.mimeType || mimeType });
+      if (!blob.size) throw new Error('書き出しデータが空でした');
+      const extension = blob.type.includes('mp4') ? 'mp4' : 'webm';
+      downloadFile(`sparkdesk-clip.${extension}`, blob, blob.type);
+      status.textContent = `書き出しました · ${extension.toUpperCase()} · 無音 · ${Math.max(0, end - start).toFixed(1)}秒`;
+      showToast('無音動画クリップを書き出しました。元音声・字幕は含まれません');
+    } catch (error) {
+      status.textContent = `書き出しに失敗しました: ${error.message || 'ブラウザーの対応状況を確認してください'}`;
+      showToast('動画の書き出しに失敗しました。元ファイルは変更されていません');
+    } finally {
+      if (drawFrame) cancelAnimationFrame(drawFrame);
+      if (activeRecorder?.state === 'recording') activeRecorder.stop();
+      activeRecorder?.stream?.getTracks().forEach((track) => track.stop());
+      video.pause();
+      exportInProgress = false;
+      activeRecorder = null;
+      fileInput.disabled = false;
+      setControlsEnabled(metadataReady);
+      updateRangeState();
     }
   });
   document.querySelector('#downloadVtt').addEventListener('click', () => {
@@ -270,6 +351,20 @@ function bindPlayground(showToast) {
   editors.html.value = code.html;
   editors.css.value = code.css || '';
   editors.js.value = code.js || '';
+  document.querySelector('#loadGameStarter').addEventListener('click', () => {
+    editors.html.value = '<main class="game"><header><p>SPARKDESK · MINI GAME</p><h1>星をよけろ</h1><span id="score">SCORE 0</span></header><canvas id="gameCanvas" width="720" height="420" tabindex="0" role="img" aria-label="星を避けるゲーム。左右キーまたは画面上の指の移動で操作。スペースまたはタップで再開"></canvas><p class="instructions">左右キー / タッチで移動 · 星に当たらないように！ · 終了後はスペースまたはタップで再開</p></main>';
+    editors.css.value = 'body { margin: 0; background: #f2f6f0; color: #294634; font: 16px system-ui, sans-serif; }\n.game { max-width: 720px; margin: 20px auto; padding: 16px; }\nheader { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }\nheader p { color: #33875b; font-size: 11px; letter-spacing: .12em; }\nh1 { margin: 4px 0; font-size: 24px; }\n#score { margin-left: auto; font: 700 14px monospace; }\ncanvas { display: block; width: 100%; height: auto; border: 1px solid #b9d0bd; border-radius: 12px; background: #10251d; touch-action: none; }\n.instructions { color: #62766a; font-size: 13px; line-height: 1.6; }';
+    editors.js.value = 'const canvas = document.querySelector("#gameCanvas");\nconst ctx = canvas.getContext("2d");\nconst scoreLabel = document.querySelector("#score");\nconst player = { x: 350, y: 365, w: 34, h: 18, speed: 6 };\nconst keys = new Set();\nlet stars = [];\nlet score = 0;\nlet ended = false;\nlet frame = 0;\n\nfunction reset() { stars = []; score = 0; ended = false; player.x = 350; }\nwindow.addEventListener("keydown", event => {\n  if (["ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();\n  keys.add(event.key);\n  if (ended && event.key === " ") reset();\n});\nwindow.addEventListener("keyup", event => keys.delete(event.key));\ncanvas.addEventListener("pointermove", event => {\n  const rect = canvas.getBoundingClientRect();\n  player.x = Math.max(0, Math.min(canvas.width - player.w, (event.clientX - rect.left) * canvas.width / rect.width - player.w / 2));\n});\ncanvas.addEventListener("pointerdown", () => { if (ended) reset(); });\nfunction tick() {\n  frame++;\n  if (!ended) {\n    if (keys.has("ArrowLeft") || keys.has("a")) player.x -= player.speed;\n    if (keys.has("ArrowRight") || keys.has("d")) player.x += player.speed;\n    player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));\n    if (frame % 28 === 0) stars.push({ x: 12 + Math.random() * (canvas.width - 24), y: -12, r: 7 + Math.random() * 6, v: 2 + Math.min(score / 200, 4) });\n    stars.forEach(star => { star.y += star.v; });\n    stars = stars.filter(star => star.y < canvas.height + 15);\n    score++;\n    for (const star of stars) {\n      const dx = star.x - (player.x + player.w / 2);\n      const dy = star.y - (player.y + player.h / 2);\n      if (Math.hypot(dx, dy) < star.r + 12) ended = true;\n    }\n  }\n  ctx.clearRect(0, 0, canvas.width, canvas.height);\n  ctx.fillStyle = "#10251d"; ctx.fillRect(0, 0, canvas.width, canvas.height);\n  ctx.fillStyle = "#c9e9d0"; stars.forEach(star => { ctx.beginPath(); ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2); ctx.fill(); });\n  ctx.fillStyle = "#5ecb84"; ctx.fillRect(player.x, player.y, player.w, player.h);\n  scoreLabel.textContent = "SCORE " + Math.floor(score / 6);\n  if (ended) { ctx.fillStyle = "rgba(5,15,10,.72)"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = "white"; ctx.textAlign = "center"; ctx.font = "bold 28px system-ui"; ctx.fillText("GAME OVER", canvas.width / 2, 190); ctx.font = "16px system-ui"; ctx.fillText("タップ / SPACE でもう一度", canvas.width / 2, 228); }\n  requestAnimationFrame(tick);\n}\ntick();';
+    document.querySelectorAll('[data-code-tab]').forEach((tab) => {
+      const active = tab.dataset.codeTab === 'html';
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+    Object.entries(editors).forEach(([name, editor]) => editor.classList.toggle('hidden', name !== 'html'));
+    document.querySelector('#codeEditorLabel').textContent = 'HTMLコード';
+    updatePreview();
+    showToast('2Dゲーム雛形を読み込みました。編集してプレビューを実行できます');
+  });
   document.querySelectorAll('[data-code-tab]').forEach((button) => button.addEventListener('click', () => {
     document.querySelectorAll('[data-code-tab]').forEach((tab) => {
       const active = tab === button;

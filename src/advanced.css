@@ -249,3 +249,24 @@ html[data-theme="dark"] .playground-tab.active,html[data-theme="dark"] .playgrou
 html[data-theme="dark"] .playground-tab{color:#b0bdb2}
 html[data-theme="dark"] .agent-card-icon,html[data-theme="dark"] .sidebar-member-icon{background:#293c2f;color:#a8d4b2}
 html[data-theme="dark"] .module-secondary,html[data-theme="dark"] .secondary-action,html[data-theme="dark"] .video-file-button{background:#1d261f;border-color:#39463c;color:#dce5dd}
+
+/* Quick AI selection, optional speech output, game starter and clip export. */
+#quickModelSelect{min-width:0;max-width:100%;height:34px;padding:0 8px;border:1px solid #dfe7df;border-radius:7px;background:#fff;color:#455247;font:400 9px 'DM Sans','Noto Sans JP',sans-serif}
+#quickModelSelect:disabled{opacity:.7;cursor:not-allowed}
+.voice-output-button[aria-pressed="true"]{border-color:#b8d8c0;background:#eff8f0;color:#267b4a}
+.game-starter-card{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px;padding:13px 15px}
+.game-starter-card>div{display:grid;gap:5px;min-width:0}
+.game-starter-card strong{color:#46534a;font-size:11px}
+.game-starter-card p{margin:0;color:#828d84;font-size:8px;line-height:1.7}
+.game-starter-card button{flex:0 0 auto;min-height:34px}
+.video-edit-actions{flex-wrap:wrap}
+.video-edit-actions #exportClip{min-height:34px}
+html[data-theme="dark"] #quickModelSelect{background:#1a211c;border-color:#39463c;color:#e2e9e3}
+html[data-theme="dark"] .game-starter-card{background:#1e2620;border-color:#344037}
+html[data-theme="dark"] .game-starter-card strong{color:#dfe8e0}
+@media(max-width:680px){
+  .game-starter-card{align-items:flex-start;flex-direction:column}
+  .game-starter-card button{width:100%}
+  #quickModelSelect{max-width:118px;height:30px;font-size:8px}
+  .video-edit-actions #exportClip{flex:1}
+}

@@ -200,6 +200,11 @@ html[data-theme="dark"] .preview-panel { background: #1a211c; border-left-color:
   font-size: 9px;
   line-height: 1.55;
 }
+#quickModelHint {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.55;
+}
 .settings-limit-note {
   margin: 8px 0 10px;
   color: var(--muted);
@@ -213,6 +218,7 @@ html[data-theme="dark"] .chat-provider-control {
 }
 html[data-theme="dark"] .chat-provider-control > label,
 html[data-theme="dark"] #chatProviderHint,
+html[data-theme="dark"] #quickModelHint,
 html[data-theme="dark"] .settings-limit-note {
   color: #c5d1c7;
 }

@@ -94,9 +94,15 @@
                   <button class="subtle-tool" id="webToggle"><span>◎</span> ウェブ検索 <span class="toggle-dot"></span></button>
                   <button class="subtle-tool attach-button" id="attachButton" aria-label="ファイルを添付"><span>＋</span> 添付</button>
                   <button class="subtle-tool voice-button" id="voiceInputButton" type="button" aria-label="日本語音声入力">🎙 音声</button>
+                  <button class="subtle-tool voice-output-button" id="voiceOutputButton" type="button" aria-pressed="false" aria-label="音声読み上げをオフ"><span aria-hidden="true">◖))</span><span class="voice-output-label">読み上げ OFF</span></button>
                   <input class="visually-hidden" id="attachmentInput" type="file" accept=".txt,.md,.csv,image/*" />
                 </div>
               <div class="composer-actions"><span class="enter-hint">⌘/Ctrl + Enter</span><button class="send-button" id="sendButton" aria-label="送信"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0 6 6m-6-6-6 6" /></svg></button></div>
+            </div>
+            <div class="chat-provider-control">
+              <label for="quickModelSelect">AIモデル</label>
+              <select id="quickModelSelect" aria-describedby="quickModelHint"><option value="demo">SparkDesk · デモ応答</option></select>
+              <span id="quickModelHint" role="status" aria-live="polite">AI設定でManusまたはPuterを接続すると、利用可能なモデルをここから選べます。</span>
             </div>
             <div class="chat-provider-control">
               <label for="chatProviderSelect">AI送信先</label>

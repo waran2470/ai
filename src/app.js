@@ -65,6 +65,7 @@ let currentSection = 'home';
 let chatMode = 'auto';
 let toastTimer;
 let pendingFile = null;
+let speechOutputEnabled = false;
 let puterLoadPromise = null;
 let puterConnected = false;
 let puterConnectionGeneration = 0;
@@ -376,7 +377,10 @@ function populateModelSelect() {
   const items = modelCatalog.filter((model) => `${model.provider || ''} ${model.name || ''} ${model.id || ''}`.toLowerCase().includes(filter)).slice(0, 800);
   select.replaceChildren();
   if (!items.length) {
-    const option = document.createElement('option'); option.textContent = modelCatalog.length ? '一致するモデルがありません' : 'モデル一覧を取得できませんでした'; select.append(option); select.disabled = true; return;
+    const option = document.createElement('option'); option.textContent = modelCatalog.length ? '一致するモデルがありません' : 'モデル一覧を取得できませんでした'; select.append(option); select.disabled = true;
+    refreshQuickModelSelect();
+    updatePrivacyNotice();
+    return;
   }
   items.forEach((model) => {
     const option = document.createElement('option'); option.value = model.id;
@@ -386,6 +390,7 @@ function populateModelSelect() {
   });
   select.disabled = false;
   if (items.some((item) => item.id === previous)) select.value = previous;
+  refreshQuickModelSelect();
   renderTeamRoster();
   renderCatalogCards();
   updatePrivacyNotice();
@@ -455,6 +460,7 @@ function updatePrivacyNotice() {
   const notice = $('#privacyNotice');
   const hint = $('#chatProviderHint');
   const provider = selector?.value || 'demo';
+  refreshQuickModelSelect();
   const puterOption = selector?.querySelector('option[value="puter"]');
   const manusOption = selector?.querySelector('option[value="manus"]');
   if (puterOption) puterOption.textContent = `Puter.js · ${puterConnected ? '接続済' : '未接続'}`;
@@ -507,7 +513,44 @@ function populateManusModelSelect() {
   select.disabled = !manusConnected || !manusModelCatalog.length;
   if (manusModelCatalog.some((model) => model.id === previous)) select.value = previous;
   else select.value = '';
+  refreshQuickModelSelect();
   updatePrivacyNotice();
+}
+
+function refreshQuickModelSelect() {
+  const select = $('#quickModelSelect');
+  if (!select) return;
+  const provider = $('#chatProviderSelect')?.value || 'demo';
+  const selectedId = provider === 'puter' ? $('#modelSelect')?.value : provider === 'manus' ? $('#manusModelSelect')?.value : '';
+  const available = [
+    ...(puterConnected ? modelCatalog.slice(0, 800).map((model) => ({ provider: 'puter', model })) : []),
+    ...(manusConnected ? manusModelCatalog.slice(0, 800).map((model) => ({ provider: 'manus', model })) : []),
+  ];
+  select.replaceChildren(new Option('SparkDesk · デモ応答', 'demo'));
+  available.forEach(({ provider: source, model }, index) => {
+    const option = new Option(`${model.name || model.id} · ${source === 'puter' ? 'Puter' : 'Manus'}`, `model-${index}`);
+    option.dataset.provider = source;
+    option.dataset.modelId = model.id;
+    select.append(option);
+  });
+  select.disabled = available.length === 0;
+  const match = [...select.options].find((option) => option.dataset.provider === provider && option.dataset.modelId === selectedId);
+  select.value = match?.value || 'demo';
+  $('#quickModelHint').textContent = available.length
+    ? '選択するとAI送信先も切り替わります。利用枠・料金は各サービスの条件に従います。'
+    : 'AI設定でManusまたはPuterを接続すると、利用可能なモデルをここから選べます。';
+}
+
+function speakText(text) {
+  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+    showToast('この端末の音声読み上げ機能は利用できません');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new window.SpeechSynthesisUtterance(text);
+  utterance.lang = 'ja-JP';
+  utterance.onerror = () => showToast('音声読み上げを開始できませんでした');
+  window.speechSynthesis.speak(utterance);
 }
 
 async function connectManus() {
@@ -673,7 +716,9 @@ function addAnswerActions(article, answer) {
   preview.addEventListener('click', () => setMobileView('workspace', 'preview'));
   const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = '▣ コピー';
   copy.addEventListener('click', () => copyText(answer));
-  actions.append(preview, copy); body.append(actions);
+  const speak = document.createElement('button'); speak.type = 'button'; speak.textContent = '読み上げ'; speak.setAttribute('aria-label', '回答を音声で読み上げる');
+  speak.addEventListener('click', () => speakText(answer));
+  actions.append(preview, copy, speak); body.append(actions);
 }
 
 async function copyText(text) {
@@ -907,7 +952,8 @@ async function submitPrompt() {
       results.push(await callManus(prompt, selectedModel, requestedAgent || null, file));
     } else {
       const demo = demoResponse(prompt);
-      createMessage('assistant', demo, { label: 'SparkDesk · デモ応答' });
+      const demoMessage = createMessage('assistant', demo, { label: 'SparkDesk · デモ応答' });
+      addAnswerActions(demoMessage.article, demo);
       results.push({ text: demo, label: 'SparkDesk · デモ応答' });
     }
     const finalText = results.map((result) => result.text).join('\n\n');
@@ -918,6 +964,7 @@ async function submitPrompt() {
     try {
       thinking.remove(); addActivityLog('応答を追加しました'); updateTodo(true);
       makeDocument(prompt, finalText);
+      if (speechOutputEnabled) speakText(finalText);
       if (file) saveChatFile(chat, file.name, file.type.startsWith('text/') ? await file.text() : `画像添付: ${file.name}（画像本体はブラウザーに保存していません）`, file.type.startsWith('image/') ? 'IMG' : 'TXT', file.type || 'text/plain;charset=utf-8');
       showToast(externalEnabled ? `${activeProvider === 'manus' ? 'Manus AI' : 'Puter'}の応答を受信しました。内容を確認してください` : 'デモ応答を表示しました。実AIへは送信していません');
     } catch (postProcessError) {
@@ -980,6 +1027,7 @@ function setPendingAttachment(file) {
 function startVoiceInput() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) { showToast('このブラウザーでは音声入力に対応していません。iPadOS/Safariの設定を確認してください'); return; }
+  if (!window.confirm('音声はブラウザー／OSの標準音声認識で処理され、認識サービスへ送信される場合があります。SparkDeskは音声自体を保存しません。認識した文字を確認してから送信できます。音声入力を開始しますか？')) return;
   const recognition = new Recognition();
   recognition.lang = 'ja-JP'; recognition.interimResults = false; recognition.maxAlternatives = 1;
   recognition.onresult = (event) => { input.value = `${input.value}${input.value ? ' ' : ''}${event.results[0][0].transcript}`; input.focus(); showToast('音声を入力しました'); };
@@ -1038,6 +1086,19 @@ $('#connectPuter').addEventListener('click', connectPuter);
 $('#connectManus').addEventListener('click', connectManus);
 $('#disconnectManus').addEventListener('click', disconnectManus);
 $('#chatProviderSelect').addEventListener('change', updatePrivacyNotice);
+$('#quickModelSelect').addEventListener('change', (event) => {
+  const option = event.currentTarget.selectedOptions[0];
+  const provider = option?.dataset.provider || 'demo';
+  $('#chatProviderSelect').value = provider;
+  if (provider === 'puter') {
+    $('#modelSearch').value = '';
+    populateModelSelect();
+    $('#modelSelect').value = option.dataset.modelId;
+  }
+  if (provider === 'manus') $('#manusModelSelect').value = option.dataset.modelId;
+  updatePrivacyNotice();
+  showToast(provider === 'demo' ? 'デモ応答を選択しました。実AIへは送信しません' : `${option.textContent}を選択しました`);
+});
 $('#modelSelect').addEventListener('change', updatePrivacyNotice);
 $('#manusModelSelect').addEventListener('change', updatePrivacyNotice);
 $('#puterConsent').addEventListener('change', updatePrivacyNotice);
@@ -1090,6 +1151,14 @@ $('#attachButton').addEventListener('click', () => attachmentInput.click());
 attachmentInput.addEventListener('change', () => setPendingAttachment(attachmentInput.files?.[0] || null));
 $('#removeAttachment').addEventListener('click', () => { pendingFile = null; attachmentInput.value = ''; attachmentChip.classList.add('hidden'); });
 $('#voiceInputButton').addEventListener('click', startVoiceInput);
+$('#voiceOutputButton').addEventListener('click', (event) => {
+  speechOutputEnabled = !speechOutputEnabled;
+  event.currentTarget.innerHTML = `<span aria-hidden="true">◖))</span><span class="voice-output-label">読み上げ ${speechOutputEnabled ? 'ON' : 'OFF'}</span>`;
+  event.currentTarget.setAttribute('aria-pressed', String(speechOutputEnabled));
+  event.currentTarget.setAttribute('aria-label', `音声読み上げを${speechOutputEnabled ? 'オン' : 'オフ'}`);
+  if (!speechOutputEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  showToast(speechOutputEnabled ? '新しい回答を端末の音声で読み上げます。音声入力はマイクボタンから開始してください' : '自動読み上げを停止しました');
+});
 $('#sendButton').addEventListener('click', submitPrompt);
 input.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); submitPrompt(); }
